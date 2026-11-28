@@ -1,0 +1,26 @@
+--- a/libweston/backend-drm/state-propose.c
++++ b/libweston/backend-drm/state-propose.c
+@@ -787,6 +787,23 @@ drm_output_find_plane_for_paint_node(struct drm_output_state *state,
+ 
+ 		try_pnode_on_cursor_plane(output, pnode);
+ 
++		/* As for the overlay planes below: the cursor plane can't
++		 * show this paint node if its zpos can't go under the planes
++		 * already in use. With an immutable zpos it would be shown
++		 * above them, and the zpos computed for it below could equal
++		 * the primary plane's. */
++		if (current_lowest_zpos != DRM_PLANE_ZPOS_INVALID_PLANE &&
++		    cursor_plane->zpos_min >= current_lowest_zpos) {
++			drm_debug(b, "\t\t\t\t[plane] not trying cursor plane %d: "
++				     "plane's minimum zpos (%"PRIu64") above "
++				     "current lowest zpos (%"PRIu64")\n",
++				     cursor_plane->plane_id, cursor_plane->zpos_min,
++				     current_lowest_zpos);
++			pnode->try_view_on_plane_failure_reasons |=
++				FAILURE_REASONS_PLANES_REJECTED;
++			return NULL;
++		}
++
+ 		if (pnode->try_view_on_plane_failure_reasons == FAILURE_REASONS_NONE &&
+ 		    pnode_can_use_plane(state, cursor_handle, pnode)) {
+ 			if (current_lowest_zpos == DRM_PLANE_ZPOS_INVALID_PLANE)
