@@ -1,4 +1,4 @@
-%global weston_version 16.0.1
+%global weston_version 16.0.2
 # The private libweston is Polo's alone: keep it out of the package's
 # provides and requires.
 %global __provides_exclude_from ^%{_libdir}/polo/.*$

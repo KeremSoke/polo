@@ -1,7 +1,7 @@
 [wrap-git]
 directory = weston
 url = https://gitlab.freedesktop.org/wayland/weston.git
-revision = 16.0.1
+revision = 16.0.2
 depth = 1
 clone-recursive = false
 diff_files =
