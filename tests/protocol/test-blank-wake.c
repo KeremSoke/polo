@@ -34,12 +34,12 @@ main(int argc, char **argv)
 		CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
 		return 77;
 	}
+	window = harness_window_create(h, 300, 200, "frames");
+	harness_wait_frame(h, window->surface);
 	harness_set_setting(h, "org.mate.power-manager", "sleep-display-ac",
 			    "2");
 	harness_set_setting(h, "org.mate.power-manager",
 			    "sleep-display-battery", "2");
-	window = harness_window_create(h, 300, 200, "frames");
-	harness_wait_frame(h, window->surface);
 
 	for (int cycle = 0; cycle < 4; cycle++) {
 		pump(h, 3500);

@@ -12,7 +12,7 @@ polo, build_root = sys.argv[1], sys.argv[2]
 
 out = subprocess.run([polo, "--version"], check=True, capture_output=True, text=True).stdout
 assert re.search(r"^polo \d+\.\d+\.\d+$", out, re.M), out
-assert re.search(r"^libweston 16\.0\.1 \(private\)$", out, re.M), out
+assert re.search(r"^libweston 16\.0\.2 \(private\)$", out, re.M), out
 
 ldd = subprocess.run(["ldd", polo], check=True, capture_output=True, text=True).stdout
 lines = [l for l in ldd.splitlines() if "libweston" in l]
