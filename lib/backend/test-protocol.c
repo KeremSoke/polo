@@ -27,11 +27,12 @@
 static struct weston_seat *
 first_seat(PoloBackendServer *server)
 {
+	struct wl_list *seats = &server->compositor->seat_list;
 	struct weston_seat *seat;
 
-	wl_list_for_each(seat, &server->compositor->seat_list,
-			 link) return seat;
-	return NULL;
+	if (!seats->next || wl_list_empty(seats))
+		return NULL;
+	return wl_container_of(seats->next, seat, link);
 }
 
 static void
@@ -1084,6 +1085,8 @@ authorize_screenshot(struct wl_listener *listener,
 gboolean
 polo_backend_test_protocol_init(PoloBackendServer *server, GError **error)
 {
+	struct weston_seat *seat;
+
 	weston_compositor_add_screenshot_authority(
 		server->compositor, &server->screenshot_authority,
 		authorize_screenshot);
@@ -1098,10 +1101,11 @@ polo_backend_test_protocol_init(PoloBackendServer *server, GError **error)
 	}
 	/* On real hardware libweston adds the pointer only after a pointer
 	 * device sends an event; tests drive this seat from the start. */
-	if (first_seat(server) && !first_seat(server)->pointer_state)
-		weston_seat_init_pointer(first_seat(server));
-	if (first_seat(server) && !first_seat(server)->keyboard_state)
-		weston_seat_init_keyboard(first_seat(server), NULL);
+	seat = first_seat(server);
+	if (seat && !seat->pointer_state)
+		weston_seat_init_pointer(seat);
+	if (seat && !seat->keyboard_state)
+		weston_seat_init_keyboard(seat, NULL);
 	g_signal_connect(server->shell_ui, "bound", G_CALLBACK(shell_ui_bound),
 			 server);
 	g_signal_connect(server->shell_ui, "unbound",
