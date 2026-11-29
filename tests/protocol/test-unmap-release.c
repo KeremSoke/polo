@@ -22,8 +22,22 @@
 #include "harness.h"
 #include "linux-dmabuf-v1-client-protocol.h"
 
+/* Mesa keeps what its one-time driver setup allocated after the GBM device
+ * goes. Polo is its own process and is still checked. */
+int
+__lsan_is_turned_off(void);
+
+int
+__lsan_is_turned_off(void)
+{
+	return 1;
+}
+
 static struct zwp_linux_dmabuf_v1 *dmabuf;
 static struct gbm_device *gbm;
+static int gbm_fd = -1;
+static struct gbm_bo *bos[8];
+static int n_bos;
 
 static void
 global(void *data, struct wl_registry *registry, uint32_t name,
@@ -60,6 +74,8 @@ buffer_new(struct harness *h, uint32_t argb)
 	bo = gbm_bo_create(gbm, 320, 200, GBM_FORMAT_XRGB8888,
 			   GBM_BO_USE_RENDERING | GBM_BO_USE_LINEAR);
 	CHECK(bo, "gbm_bo_create: %s", strerror(errno));
+	CHECK(n_bos < 8, "too many buffers");
+	bos[n_bos++] = bo;
 	p = gbm_bo_map(bo, 0, 0, 320, 200, GBM_BO_TRANSFER_WRITE, &stride,
 		       &map_data);
 	CHECK(p, "gbm_bo_map");
@@ -182,12 +198,15 @@ close_with_pending(struct harness *h, const char *animation)
 	wl_buffer_destroy(a);
 	wl_buffer_destroy(b);
 	wl_buffer_destroy(c);
+	while (n_bos > 0)
+		gbm_bo_destroy(bos[--n_bos]);
 }
 
 int
 main(int argc, char **argv)
 {
 	struct harness *h;
+	struct wl_registry *registry = NULL;
 	bool gl = argc > 2 && strcmp(argv[2], "gl") == 0;
 
 	if (gl) {
@@ -200,20 +219,30 @@ main(int argc, char **argv)
 		}
 		if (fd < 0 || !(gbm = gbm_create_device(fd)))
 			return 77;
+		gbm_fd = fd;
 		setenv("POLO_TEST_RENDERER", "--renderer=gl", 1);
 	}
 	h = harness_start(argc, argv);
 	if (gl) {
-		wl_registry_add_listener(wl_display_get_registry(h->display),
-					 &registry_listener, NULL);
+		registry = wl_display_get_registry(h->display);
+		wl_registry_add_listener(registry, &registry_listener, NULL);
 		harness_roundtrip(h);
 		if (!dmabuf) {
+			wl_registry_destroy(registry);
 			CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
 			return 77;
 		}
 	}
 	close_with_pending(h, "'none'");
 	close_with_pending(h, "'fade'");
+	if (dmabuf)
+		zwp_linux_dmabuf_v1_destroy(dmabuf);
+	if (registry)
+		wl_registry_destroy(registry);
 	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
+	if (gbm) {
+		gbm_device_destroy(gbm);
+		close(gbm_fd);
+	}
 	return 0;
 }
