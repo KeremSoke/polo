@@ -1096,6 +1096,12 @@ polo_backend_test_protocol_init(PoloBackendServer *server, GError **error)
 			    "cannot create the polo_test_v1 global");
 		return FALSE;
 	}
+	/* On real hardware libweston adds the pointer only after a pointer
+	 * device sends an event; tests drive this seat from the start. */
+	if (first_seat(server) && !first_seat(server)->pointer_state)
+		weston_seat_init_pointer(first_seat(server));
+	if (first_seat(server) && !first_seat(server)->keyboard_state)
+		weston_seat_init_keyboard(first_seat(server), NULL);
 	g_signal_connect(server->shell_ui, "bound", G_CALLBACK(shell_ui_bound),
 			 server);
 	g_signal_connect(server->shell_ui, "unbound",
