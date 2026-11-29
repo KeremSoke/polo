@@ -1314,6 +1314,11 @@ polo_backend_client_set_verify_code(PoloBackendClient *client,
 
 gboolean
 polo_backend_client_get_verify_code(PoloBackendClient *client);
+void
+polo_backend_client_set_any_program(PoloBackendClient *client,
+				    gboolean any_program);
+gboolean
+polo_backend_client_get_any_program(PoloBackendClient *client);
 
 gboolean
 polo_backend_client_get_trusted(PoloBackendClient *client);

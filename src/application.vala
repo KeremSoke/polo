@@ -380,7 +380,7 @@ namespace Polo {
             if (CommandLine.exec != null) {
                 foreach (unowned string command in CommandLine.exec) {
                     try {
-                        spawn.launch_command (command, SpawnFlags.TRUSTED);
+                        spawn.launch_command (command, SpawnFlags.TRUSTED | SpawnFlags.ANY_PROGRAM);
                     } catch (GLib.Error e) {
                         log.warning ("cannot run \"%s\": %s", command, e.message);
                     }

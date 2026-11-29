@@ -4,8 +4,8 @@
  *
  * Privileged globals are denied by default. A client Polo did not start as
  * trusted sees none of them and still sees the ordinary ones; a client Polo
- * started with --exec sees them; a program in a helper Polo started is
- * trusted only while its executable is a root-owned file.
+ * started with --exec sees them, whatever program it turns into; a helper
+ * Polo started keeps them only while it runs a root-owned program.
  */
 
 #include <libgen.h>
@@ -217,8 +217,8 @@ check_preloaded_code(struct harness *h)
 static void
 check_exec_into_another_program(int argc, char **argv)
 {
-	char path[128], copy[128], command[512];
-	char self[512];
+	char path[128], helper_path[128], copy[128], helper[128];
+	char command[512], self[512];
 	ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
 	struct listing l;
 	struct harness *h;
@@ -238,21 +238,46 @@ check_exec_into_another_program(int argc, char **argv)
 	chmod(copy, 0755);
 	setenv("POLO_TRUST_COPY", copy, 1);
 
-	snprintf(path, sizeof path, "/tmp/polo-trust-copy-%d.txt", (int)getpid());
+	snprintf(path, sizeof path, "/tmp/polo-trust-copy-%d.txt",
+		 (int)getpid());
+	snprintf(helper_path, sizeof helper_path,
+		 "/tmp/polo-trust-helper-%d.txt", (int)getpid());
+	snprintf(helper, sizeof helper, "/tmp/polo-trust-helper-%d",
+		 (int)getpid());
 	unlink(path);
+	unlink(helper_path);
+	out = fopen(helper, "w");
+	CHECK(out, "cannot write %s", helper);
+	fprintf(out, "#!/bin/sh\nexec %s --report %s\n", copy, helper_path);
+	fclose(out);
+	chmod(helper, 0755);
 	snprintf(command, sizeof command, "%s --exec-copy %s", argv[0], path);
 	setenv("POLO_TEST_EXEC", command, 1);
+	setenv("POLO_SHELL_UI", helper, 1);
 	h = harness_start(argc, argv);
 	read_listing(path, &l);
 	for (size_t i = 0; i < sizeof PRIVILEGED / sizeof PRIVILEGED[0]; i++)
-		CHECK(!has(&l, PRIVILEGED[i]),
-		      "a program the trusted client turned into sees %s",
+		CHECK(has(&l, PRIVILEGED[i]),
+		      "a program the --exec client turned into lacks %s",
 		      PRIVILEGED[i]);
-	for (size_t i = 0; i < sizeof ORDINARY / sizeof ORDINARY[0]; i++)
-		CHECK(has(&l, ORDINARY[i]), "the program it turned into lacks %s",
-		      ORDINARY[i]);
+	if (geteuid() != 0) {
+		read_listing(helper_path, &l);
+		for (size_t i = 0; i < sizeof PRIVILEGED / sizeof PRIVILEGED[0];
+		     i++)
+			CHECK(!has(&l, PRIVILEGED[i]),
+			      "a program the helper turned into sees %s",
+			      PRIVILEGED[i]);
+		for (size_t i = 0; i < sizeof ORDINARY / sizeof ORDINARY[0];
+		     i++)
+			CHECK(has(&l, ORDINARY[i]),
+			      "the program the helper turned into lacks %s",
+			      ORDINARY[i]);
+	}
 	unlink(path);
+	unlink(helper_path);
+	unlink(helper);
 	unlink(copy);
+	setenv("POLO_SHELL_UI", "", 1);
 	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
 }
 

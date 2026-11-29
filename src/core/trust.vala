@@ -103,7 +103,7 @@ namespace Polo {
             }
             if (client.get_trusted () && is_privileged (interface_name)) {
                 string? reason = null;
-                if (!client.get_process_intact ()) {
+                if (!client.get_any_program () && !client.get_process_intact ()) {
                     reason = "it no longer runs the program Polo started as trusted";
                 } else if (client.get_verify_code () && !client.get_code_root_owned ()) {
                     reason = "it has code loaded that root does not own";

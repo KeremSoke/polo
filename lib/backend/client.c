@@ -34,6 +34,7 @@ struct _PoloBackendClient {
 	char *executable;
 	int code_root_owned;
 	gboolean verify_code;
+	gboolean any_program;
 	gboolean trusted;
 	gboolean xserver;
 	char *sandbox_engine;
@@ -305,6 +306,21 @@ polo_backend_client_get_verify_code(PoloBackendClient *client)
 {
 	g_return_val_if_fail(POLO_BACKEND_IS_CLIENT(client), FALSE);
 	return client->verify_code;
+}
+
+void
+polo_backend_client_set_any_program(PoloBackendClient *client,
+				    gboolean any_program)
+{
+	g_return_if_fail(POLO_BACKEND_IS_CLIENT(client));
+	client->any_program = any_program;
+}
+
+gboolean
+polo_backend_client_get_any_program(PoloBackendClient *client)
+{
+	g_return_val_if_fail(POLO_BACKEND_IS_CLIENT(client), FALSE);
+	return client->any_program;
 }
 
 gboolean

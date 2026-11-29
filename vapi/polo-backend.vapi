@@ -1323,6 +1323,10 @@ namespace Polo {
 
             [CCode (cname = "polo_backend_client_get_verify_code")]
             public bool get_verify_code ();
+            [CCode (cname = "polo_backend_client_set_any_program")]
+            public void set_any_program (bool any_program);
+            [CCode (cname = "polo_backend_client_get_any_program")]
+            public bool get_any_program ();
 
             [CCode (cname = "polo_backend_client_get_trusted")]
             public bool get_trusted ();

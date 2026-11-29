@@ -289,6 +289,7 @@ def required_and_allowed_program():
         if check_code:
             s.entry("randr", exec_line=f'bash -c "exec wlr-randr > {s.tmp}/randr.txt 2>&1"')
             s.entry("preloaded", exec_line=f'bash -c "LD_PRELOAD={preload} exec wlr-randr > {s.tmp}/preloaded.txt 2>&1"')
+            s.entry("turned", exec_line=f'bash -c "cp {randr} {s.tmp}/randr-copy && exec {s.tmp}/randr-copy > {s.tmp}/turned.txt 2>&1"')
         s.config_dirs = system
         os.environ["POLO_TEST_TRUST"] = "deny"
         s.start()
@@ -314,13 +315,17 @@ def required_and_allowed_program():
         if check_code and root_owned("bash"):
             def randr_done():
                 return all(os.path.exists(f"{s.tmp}/{n}.txt") and os.path.getsize(f"{s.tmp}/{n}.txt") > 0
-                           for n in ("randr", "preloaded"))
+                           for n in ("randr", "preloaded", "turned"))
             check(wait_for(randr_done, 10), "wlr-randr never reported")
             with open(f"{s.tmp}/randr.txt") as f:
                 check("headless" in f.read(), "a trusted autostart program was refused output management")
             with open(f"{s.tmp}/preloaded.txt") as f:
                 check("headless" not in f.read(),
                       "a trusted autostart program with a library the user owns preloaded got output management")
+            if os.geteuid() != 0:
+                with open(f"{s.tmp}/turned.txt") as f:
+                    check("headless" not in f.read(),
+                          "a trusted autostart program that turned into a program the user owns got output management")
         def logged():
             with open(s.tmp + "/polo.log") as f:
                 return "display manager: " in f.read()
