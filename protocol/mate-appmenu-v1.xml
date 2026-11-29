@@ -26,9 +26,10 @@
   <description summary="the menu of the active window">
     This protocol lets MATE's global menu show the menu of the active window.
     Applications export their menus over D-Bus and tell the compositor where,
-    with KDE's org_kde_kwin_appmenu protocol. This protocol passes that address
-    on for whichever window is active, with the window's app id, title and
-    process id, so the menu can be read from D-Bus.
+    for example with KDE's org_kde_kwin_appmenu protocol or with
+    xdg_dbus_annotation_v1 for the com.canonical.dbusmenu interface. This
+    protocol passes that address on for whichever window is active, with the
+    window's app id, title and process id, so the menu can be read from D-Bus.
 
     It reveals which window is active and what it is called, so a compositor
     should offer the global only to trusted MATE components such as the panel,
@@ -53,8 +54,8 @@
     <event name="active_window">
       <description summary="the active window and its menu">
         The window that has keyboard focus. Its menu address is the D-Bus
-        service name and object path the window gave with
-        org_kde_kwin_appmenu.set_address, or null when it gave none.
+        service name and object path the window gave the compositor for its
+        menu, or null when it gave none.
         pid is 0 when the compositor does not know it.
       </description>
       <arg name="app_id" type="string"/>
