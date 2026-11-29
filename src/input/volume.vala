@@ -63,10 +63,18 @@ namespace Polo.Input {
             var props = new PulseAudio.Proplist ();
             props.sets (PulseAudio.Proplist.PROP_APPLICATION_NAME, "Polo");
             props.sets (PulseAudio.Proplist.PROP_APPLICATION_ID, "org.mate.polo");
+            /* libpulse reads its settings from the X server in DISPLAY, synchronously; with
+             * Xwayland started on demand that X server is Polo itself, and Polo hangs. */
+            string? display = GLib.Environment.get_variable ("DISPLAY");
+            GLib.Environment.unset_variable ("DISPLAY");
             context = new PulseAudio.Context (loop.get_api (), "Polo", props);
             context.set_state_callback (on_state);
             string? server = CommandLine.test_mode ? GLib.Environment.get_variable ("POLO_TEST_PULSE_SERVER") : null;
-            if (context.connect (server, PulseAudio.Context.Flags.NOFAIL, null) < 0) {
+            int connected = context.connect (server, PulseAudio.Context.Flags.NOFAIL, null);
+            if (display != null) {
+                GLib.Environment.set_variable ("DISPLAY", display, true);
+            }
+            if (connected < 0) {
                 Logging.scope (LogDomain.INPUT).info ("no PulseAudio server: %s",
                                                       PulseAudio.strerror (context.errno ()));
             }
