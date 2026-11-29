@@ -598,6 +598,18 @@ harness_start(int argc, char **argv)
 		snprintf(log_arg, sizeof log_arg, "--log=%s",
 			 getenv("POLO_TEST_LOG") ? getenv("POLO_TEST_LOG")
 						 : "");
+		if (getenv("POLO_TEST_BACKEND") &&
+		    strcmp(getenv("POLO_TEST_BACKEND"), "drm") == 0)
+			execl(polo, polo, "--backend=drm",
+			      getenv("POLO_TEST_RENDERER")
+				      ? getenv("POLO_TEST_RENDERER")
+				      : "--renderer=gl",
+			      "--test-mode", socket_arg, debug_arg,
+			      getenv("POLO_TEST_KILL") ? "--debug-kill"
+						       : scale_arg,
+			      getenv("POLO_TEST_EXEC") ? exec_arg : scale_arg,
+			      getenv("POLO_TEST_LOG") ? log_arg : scale_arg,
+			      (char *)NULL);
 		execl(polo, polo, "--backend=headless",
 		      getenv("POLO_TEST_RENDERER")
 			      ? getenv("POLO_TEST_RENDERER")
