@@ -20,7 +20,7 @@
  #endif
 --- a/libweston/compositor.c
 +++ b/libweston/compositor.c
-@@ -2892,11 +2892,36 @@
+@@ -2892,11 +2892,39 @@
  	weston_view_set_output(view, NULL);
  
  	wl_list_remove(&view->surface_link);
@@ -36,7 +36,9 @@
 + * only a repaint of a paint node with a dirty buffer does. A surface that was
 + * unmapped with a null buffer, or whose last view went away after that, is
 + * not painted again, so without this its client never gets that buffer back.
-+ * A mapped view of the surface (a close animation) still needs it.
++ * A mapped view of the surface (a close animation) still needs it. A surface
++ * being destroyed has already lost its renderer state, which must not be
++ * created again.
 + */
 +void
 +weston_surface_release_renderer_buffer(struct weston_surface *surface)
@@ -44,7 +46,8 @@
 +	struct weston_renderer *renderer = surface->compositor->renderer;
 +	struct weston_view *view;
 +
-+	if (surface->buffer_ref.buffer || !renderer || !renderer->detach)
++	if (surface->ref_count == 0 || !surface->renderer_state ||
++	    surface->buffer_ref.buffer || !renderer || !renderer->detach)
 +		return;
 +
 +	wl_list_for_each(view, &surface->views, surface_link)
