@@ -68,7 +68,10 @@ namespace Polo.Policy.TrustRules {
         if (index >= argv.length || (index > 0 && !from_system_file)) {
             return null;
         }
-        string[] pinned = argv;
+        var pinned = new string[argv.length];
+        for (int i = 0; i < argv.length; i++) {
+            pinned[i] = argv[i];
+        }
         int[] programs = index > 0 ? new int[] { 0, index } : new int[] { 0 };
         foreach (int i in programs) {
             var path = root_owned_program (argv[i]);

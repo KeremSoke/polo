@@ -301,7 +301,9 @@ def required_and_allowed_program():
             return "WAYLAND_SOCKET" in s.env_of(name)
         root_owned = lambda name: os.stat(shutil.which(name)).st_uid == 0
         system_trusted = os.geteuid() == 0 and root_owned("sh")
-        check(not trusted("program"), "a listed program the user owns was trusted")
+        program_root_owned = os.stat(program).st_uid == 0
+        check(trusted("program") == program_root_owned, "a listed program was " +
+              ("not trusted although root owns it" if program_root_owned else "trusted although the user owns it"))
         check(trusted("rooted") == root_owned("bash"),
               "the user's entry for a listed root-owned program was " +
               ("not trusted" if root_owned("bash") else "trusted although the program is the user's"))
