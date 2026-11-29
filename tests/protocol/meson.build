@@ -129,6 +129,8 @@ if drm_syncobj_deps[0].found() and drm_syncobj_deps[1].found()
     suite: 'protocol',
     timeout: 60,
   )
+  hw_soak = executable('hw-soak', '../hw/hw-soak.c', '../hw/edid.c',
+    dependencies: [harness_dep] + drm_syncobj_deps)
 endif
 test('shell-ui', executable('test-shell-ui', 'test-shell-ui.c', dependencies: harness_dep),
   args: [polo_exe, fake_shell_ui],
