@@ -25,6 +25,7 @@ static const char *const PRIVILEGED[] = {
 	"zwlr_output_manager_v1",
 	"mate_output_manager_v1",
 	"mate_input_device_manager_v1",
+	"mate_appmenu_manager_v1",
 	"zwlr_data_control_manager_v1",
 	"ext_data_control_manager_v1",
 	"zwlr_gamma_control_manager_v1",
@@ -40,6 +41,7 @@ static const char *const ORDINARY[] = {
 	"xdg_wm_base",
 	"wl_seat",
 	"wl_output",
+	"org_kde_kwin_appmenu_manager",
 };
 
 struct listing {

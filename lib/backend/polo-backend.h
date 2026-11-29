@@ -260,6 +260,15 @@ void
 polo_backend_server_set_animating(PoloBackendServer *server,
 				  gboolean animating);
 
+void
+polo_backend_server_set_active_appmenu(PoloBackendServer *server,
+				       const char *app_id, const char *title,
+				       guint pid, const char *service_name,
+				       const char *object_path);
+
+void
+polo_backend_server_clear_active_appmenu(PoloBackendServer *server);
+
 /*
  * Create the display and compositor, load the backend and open the socket.
  * Signals for outputs and seats that exist at start-up are emitted before
@@ -948,6 +957,12 @@ polo_backend_toplevel_get_icon_pixels(PoloBackendToplevel *toplevel, int *size);
 
 int
 polo_backend_toplevel_get_pid(PoloBackendToplevel *toplevel);
+
+const char *
+polo_backend_toplevel_get_appmenu_service_name(PoloBackendToplevel *toplevel);
+
+const char *
+polo_backend_toplevel_get_appmenu_object_path(PoloBackendToplevel *toplevel);
 
 /* The parent toplevel (xdg_toplevel.set_parent), or NULL (unowned). */
 PoloBackendToplevel *

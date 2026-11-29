@@ -94,6 +94,7 @@ namespace Polo {
         private Effects.Engine? effects_engine;
         private Shell.Desktop? desktop;
         private Protocols.ForeignToplevels? foreign_toplevels;
+        private Protocols.AppMenus? appmenus;
         private Protocols.Workspaces? workspaces;
         private GLib.HashTable<string, GLib.Variant> test_overrides =
             new GLib.HashTable<string, GLib.Variant> (GLib.str_hash, GLib.str_equal);
@@ -228,6 +229,7 @@ namespace Polo {
                 }
             });
             foreign_toplevels = new Protocols.ForeignToplevels (server, model, desktop);
+            appmenus = new Protocols.AppMenus (server, model);
             desktop.switcher.set_minimize_target (foreign_toplevels.minimize_target);
             desktop.share_chooser.set_window_lookup (foreign_toplevels.window_for_identifier);
             var lamp_targets = new Effects.LampTargets (model, desktop.layer_shell);
@@ -789,6 +791,9 @@ namespace Polo {
             if (foreign_toplevels != null) {
                 foreign_toplevels.shutdown ();
             }
+            if (appmenus != null) {
+                appmenus.shutdown ();
+            }
             if (desktop != null) {
                 desktop.shutdown ();
             }
@@ -800,6 +805,7 @@ namespace Polo {
             }
             marco_prefs = null;
             foreign_toplevels = null;
+            appmenus = null;
             desktop = null;
             model = null;
             server = null;

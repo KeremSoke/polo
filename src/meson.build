@@ -92,6 +92,7 @@ polo_sources = files(
   'log.vala',
   'main.vala',
   'protocols/foreign-toplevel.vala',
+  'protocols/appmenu.vala',
   'protocols/workspaces.vala',
   'protocols/session-lock.vala',
   'protocols/output-management.vala',

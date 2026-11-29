@@ -49,6 +49,7 @@ enum {
 	SIGNAL_REQUEST_MINIMIZE,
 	SIGNAL_PARENT_CHANGED,
 	SIGNAL_MODAL_HINT_CHANGED,
+	SIGNAL_APPMENU_CHANGED,
 	SIGNAL_DECORATION_CHANGED,
 	SIGNAL_REQUEST_WINDOW_MENU,
 	SIGNAL_PING_TIMEOUT,
@@ -473,6 +474,42 @@ polo_backend_toplevel_get_pid(PoloBackendToplevel *toplevel)
 	return weston_desktop_surface_get_pid(toplevel->desktop_surface);
 }
 
+void
+polo_backend_toplevel_appmenu_changed(PoloBackendToplevel *toplevel)
+{
+	g_signal_emit(toplevel, signals[SIGNAL_APPMENU_CHANGED], 0);
+}
+
+static void
+toplevel_appmenu(PoloBackendToplevel *toplevel, const char **service_name,
+		 const char **object_path)
+{
+	polo_backend_appmenu_find(
+		toplevel->server,
+		weston_desktop_surface_get_surface(toplevel->desktop_surface),
+		service_name, object_path);
+}
+
+const char *
+polo_backend_toplevel_get_appmenu_service_name(PoloBackendToplevel *toplevel)
+{
+	const char *service_name, *object_path;
+
+	RETURN_VAL_IF_GONE(toplevel, NULL);
+	toplevel_appmenu(toplevel, &service_name, &object_path);
+	return service_name;
+}
+
+const char *
+polo_backend_toplevel_get_appmenu_object_path(PoloBackendToplevel *toplevel)
+{
+	const char *service_name, *object_path;
+
+	RETURN_VAL_IF_GONE(toplevel, NULL);
+	toplevel_appmenu(toplevel, &service_name, &object_path);
+	return object_path;
+}
+
 PoloBackendToplevel *
 polo_backend_toplevel_get_parent(PoloBackendToplevel *toplevel)
 {
@@ -884,6 +921,9 @@ polo_backend_toplevel_class_init(PoloBackendToplevelClass *klass)
 	signals[SIGNAL_MODAL_HINT_CHANGED] =
 		g_signal_new("modal-hint-changed", type, G_SIGNAL_RUN_LAST, 0,
 			     NULL, NULL, NULL, G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
+	signals[SIGNAL_APPMENU_CHANGED] =
+		g_signal_new("appmenu-changed", type, G_SIGNAL_RUN_LAST, 0,
+			     NULL, NULL, NULL, G_TYPE_NONE, 0);
 	signals[SIGNAL_DECORATION_CHANGED] =
 		g_signal_new("decoration-changed", type, G_SIGNAL_RUN_LAST, 0,
 			     NULL, NULL, NULL, G_TYPE_NONE, 0);

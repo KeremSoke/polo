@@ -528,6 +528,13 @@ namespace Polo {
             [CCode (cname = "polo_backend_server_set_animating")]
             public void set_animating (bool animating);
 
+            [CCode (cname = "polo_backend_server_set_active_appmenu")]
+            public void set_active_appmenu (string? app_id, string? title, uint pid, string? service_name,
+                                            string? object_path);
+
+            [CCode (cname = "polo_backend_server_clear_active_appmenu")]
+            public void clear_active_appmenu ();
+
             /* usec: the output's presentation time, monotonic microseconds. */
             public signal void frame (Output output, int64 usec);
         }
@@ -842,6 +849,12 @@ namespace Polo {
             [CCode (cname = "polo_backend_toplevel_get_pid")]
             public int get_pid ();
 
+            [CCode (cname = "polo_backend_toplevel_get_appmenu_service_name")]
+            public unowned string? get_appmenu_service_name ();
+
+            [CCode (cname = "polo_backend_toplevel_get_appmenu_object_path")]
+            public unowned string? get_appmenu_object_path ();
+
             [CCode (cname = "polo_backend_toplevel_get_icon_name")]
             public unowned string? get_icon_name ();
 
@@ -926,6 +939,7 @@ namespace Polo {
             public signal void parent_changed (Toplevel? parent);
 
             public signal void modal_hint_changed (bool modal);
+            public signal void appmenu_changed ();
             public signal void decoration_changed ();
             public signal void request_window_menu (Seat seat, double x, double y);
             public signal void ping_timeout ();

@@ -760,6 +760,8 @@ polo_backend_server_start(PoloBackendServer *server,
 
 	if (!polo_backend_gtk_shell_init(server, error))
 		return FALSE;
+	if (!polo_backend_appmenu_init(server, error))
+		return FALSE;
 
 	if (!polo_backend_security_context_init(server, error))
 		return FALSE;
@@ -1021,6 +1023,7 @@ polo_backend_server_stop(PoloBackendServer *server)
 		polo_backend_toplevel_icon_fini(server);
 		polo_backend_system_bell_fini(server);
 		polo_backend_gtk_shell_fini(server);
+		polo_backend_appmenu_fini(server);
 		polo_backend_xdg_dialog_fini(server);
 		polo_backend_virtual_keyboard_fini(server);
 		polo_backend_kde_decoration_fini(server);

@@ -158,6 +158,18 @@ struct _PoloBackendServer {
 	struct wl_list flashes;
 	struct wl_global *gtk_shell_global;
 	struct wl_list gtk_surfaces;
+	struct wl_global *kde_appmenu_global;
+	struct wl_list kde_appmenus;
+	struct wl_global *mate_appmenu_global;
+	struct wl_list appmenu_managers;
+	struct {
+		gboolean set;
+		char *app_id;
+		char *title;
+		guint pid;
+		char *service_name;
+		char *object_path;
+	} active_appmenu;
 	struct wl_global *xdg_decoration_global;
 	struct wl_global *kde_decoration_global;
 	PoloBackendActivationMint activation_mint;
@@ -614,6 +626,20 @@ polo_backend_data_control_init(PoloBackendServer *server, GError **error);
 
 void
 polo_backend_data_control_fini(PoloBackendServer *server);
+
+gboolean
+polo_backend_appmenu_init(PoloBackendServer *server, GError **error);
+
+void
+polo_backend_appmenu_fini(PoloBackendServer *server);
+
+gboolean
+polo_backend_appmenu_find(PoloBackendServer *server,
+			  struct weston_surface *surface,
+			  const char **service_name, const char **object_path);
+
+void
+polo_backend_toplevel_appmenu_changed(PoloBackendToplevel *toplevel);
 
 gboolean
 polo_backend_gtk_shell_init(PoloBackendServer *server, GError **error);
