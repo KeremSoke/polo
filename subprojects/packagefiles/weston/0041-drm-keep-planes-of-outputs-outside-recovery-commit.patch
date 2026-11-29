@@ -1,0 +1,30 @@
+--- a/libweston/backend-drm/kms.c
++++ b/libweston/backend-drm/kms.c
+@@ -2163,8 +2163,26 @@
+ 		}
+ 
+ 		/* Disable all the planes; planes which are being used will
+-		 * override this state in the output-state application. */
++		 * override this state in the output-state application. A
++		 * plane an enabled output shows keeps its state when that
++		 * output isn't in this commit: disabling it would leave the
++		 * output's CRTC active without its primary plane, which the
++		 * kernel rejects, and every repaint after it fails the same
++		 * way. */
+ 		wl_list_for_each(plane, &device->plane_list, link) {
++			struct drm_output_state *shown_by =
++				plane->state_cur->output_state;
++
++			if (plane->state_cur->fb && shown_by &&
++			    shown_by->output->base.enabled &&
++			    !drm_pending_state_get_output(pending_state,
++							  shown_by->output)) {
++				drm_debug(b, "\t\t[atomic] keeping plane %lu of "
++					  "output %s, not in this commit\n",
++					  (unsigned long) plane->plane_id,
++					  shown_by->output->base.name);
++				continue;
++			}
+ 			drm_debug(b, "\t\t[atomic] starting with plane %lu disabled\n",
+ 				  (unsigned long) plane->plane_id);
+ 			plane_add_prop(req, plane, WDRM_PLANE_CRTC_ID, 0);
