@@ -1,0 +1,180 @@
+--- a/libweston/libweston-internal.h
++++ b/libweston/libweston-internal.h
+@@ -97,6 +97,9 @@
+ 
+ 	void (*flush_damage)(struct weston_paint_node *pnode);
+ 	void (*attach)(struct weston_paint_node *pnode);
++	/** Drop the buffer kept for a surface that has none any more and
++	 * that no mapped view shows. */
++	void (*detach)(struct weston_surface *surface);
+ 	void (*destroy)(struct weston_compositor *ec);
+ 
+ 	/** See weston_surface_copy_content() */
+@@ -930,4 +933,7 @@
+ weston_coord_global_to_surface_for_paint_node(const struct weston_paint_node *pnode,
+ 					      struct weston_coord_global coord);
+ 
++void
++weston_surface_release_renderer_buffer(struct weston_surface *surface);
++
+ #endif
+--- a/libweston/compositor.c
++++ b/libweston/compositor.c
+@@ -2892,11 +2892,36 @@
+ 	weston_view_set_output(view, NULL);
+ 
+ 	wl_list_remove(&view->surface_link);
++	weston_surface_release_renderer_buffer(view->surface);
+ 
+ 	free(view->internal_name);
+ 	free(view);
+ }
+ 
++/** Let the renderer drop the last buffer it imported for a surface
++ *
++ * The renderer keeps the buffer it last painted until its next attach, which
++ * only a repaint of a paint node with a dirty buffer does. A surface that was
++ * unmapped with a null buffer, or whose last view went away after that, is
++ * not painted again, so without this its client never gets that buffer back.
++ * A mapped view of the surface (a close animation) still needs it.
++ */
++void
++weston_surface_release_renderer_buffer(struct weston_surface *surface)
++{
++	struct weston_renderer *renderer = surface->compositor->renderer;
++	struct weston_view *view;
++
++	if (surface->buffer_ref.buffer || !renderer || !renderer->detach)
++		return;
++
++	wl_list_for_each(view, &surface->views, surface_link)
++		if (weston_view_is_mapped(view))
++			return;
++
++	renderer->detach(surface);
++}
++
+ WL_EXPORT struct weston_surface *
+ weston_surface_ref(struct weston_surface *surface)
+ {
+--- a/libweston/surface-state.c
++++ b/libweston/surface-state.c
+@@ -228,6 +228,7 @@
+ 
+ 		weston_buffer_reference(&surface->buffer_ref, NULL,
+ 					BUFFER_WILL_NOT_BE_ACCESSED);
++		weston_surface_release_renderer_buffer(surface);
+ 
+ 		surface->width_from_buffer = 0;
+ 		surface->height_from_buffer = 0;
+--- a/libweston/renderer-gl/gl-renderer.c
++++ b/libweston/renderer-gl/gl-renderer.c
+@@ -4528,9 +4528,8 @@
+ }
+ 
+ static void
+-gl_renderer_attach(struct weston_paint_node *pnode)
++gl_renderer_attach_surface(struct weston_surface *es)
+ {
+-	struct weston_surface *es = pnode->surface;
+ 	struct weston_buffer *buffer = es->buffer_ref.buffer;
+ 	struct gl_surface_state *gs = get_surface_state(es);
+ 
+@@ -4591,6 +4590,12 @@
+ }
+ 
+ static void
++gl_renderer_attach(struct weston_paint_node *pnode)
++{
++	gl_renderer_attach_surface(pnode->surface);
++}
++
++static void
+ gl_renderer_buffer_init(struct weston_compositor *etc,
+ 			struct weston_buffer *buffer)
+ {
+@@ -5473,6 +5478,7 @@
+ 	gr->base.destroy_renderbuffer = gl_renderer_destroy_renderbuffer;
+ 	gr->base.flush_damage = gl_renderer_flush_damage;
+ 	gr->base.attach = gl_renderer_attach;
++	gr->base.detach = gl_renderer_attach_surface;
+ 	gr->base.destroy = gl_renderer_destroy;
+ 	gr->base.surface_copy_content = gl_renderer_surface_copy_content;
+ 	gr->base.fill_buffer_info = gl_renderer_fill_buffer_info;
+--- a/libweston/pixman-renderer.c
++++ b/libweston/pixman-renderer.c
+@@ -686,10 +686,9 @@
+ }
+ 
+ static void
+-pixman_renderer_attach(struct weston_paint_node *pnode)
++pixman_renderer_attach_surface(struct weston_surface *es)
+ {
+-	struct weston_surface *es = pnode->surface;
+-	struct weston_buffer *buffer = pnode->surface->buffer_ref.buffer;
++	struct weston_buffer *buffer = es->buffer_ref.buffer;
+ 	struct pixman_surface_state *ps = get_surface_state(es);
+ 	struct wl_shm_buffer *shm_buffer;
+ 	const struct pixel_format_info *pixel_info;
+@@ -764,6 +763,12 @@
+ }
+ 
+ static void
++pixman_renderer_attach(struct weston_paint_node *pnode)
++{
++	pixman_renderer_attach_surface(pnode->surface);
++}
++
++static void
+ pixman_renderer_surface_state_destroy(struct pixman_surface_state *ps)
+ {
+ 	wl_list_remove(&ps->surface_destroy_listener.link);
+@@ -1078,6 +1083,7 @@
+ 	renderer->base.resize_output = pixman_renderer_resize_output;
+ 	renderer->base.flush_damage = pixman_renderer_flush_damage;
+ 	renderer->base.attach = pixman_renderer_attach;
++	renderer->base.detach = pixman_renderer_attach_surface;
+ 	renderer->base.destroy = pixman_renderer_destroy;
+ 	renderer->base.surface_copy_content =
+ 		pixman_renderer_surface_copy_content;
+--- a/libweston/renderer-vulkan/vulkan-renderer.c
++++ b/libweston/renderer-vulkan/vulkan-renderer.c
+@@ -3100,9 +3100,9 @@
+ }
+ 
+ static void
+-vulkan_renderer_attach(struct weston_paint_node *pnode)
++vulkan_renderer_attach_node(struct weston_surface *es,
++			    struct weston_paint_node *pnode)
+ {
+-	struct weston_surface *es = pnode->surface;
+ 	struct weston_buffer *buffer = es->buffer_ref.buffer;
+ 	struct vulkan_surface_state *vs = get_surface_state(es);
+ 
+@@ -3166,6 +3166,18 @@
+ }
+ 
+ static void
++vulkan_renderer_attach(struct weston_paint_node *pnode)
++{
++	vulkan_renderer_attach_node(pnode->surface, pnode);
++}
++
++static void
++vulkan_renderer_detach(struct weston_surface *es)
++{
++	vulkan_renderer_attach_node(es, NULL);
++}
++
++static void
+ vulkan_renderer_buffer_init(struct weston_compositor *ec,
+ 			struct weston_buffer *buffer)
+ {
+@@ -4408,6 +4420,7 @@
+ 	vr->base.destroy_renderbuffer = vulkan_renderer_destroy_renderbuffer;
+ 	vr->base.flush_damage = vulkan_renderer_flush_damage;
+ 	vr->base.attach = vulkan_renderer_attach;
++	vr->base.detach = vulkan_renderer_detach;
+ 	vr->base.destroy = vulkan_renderer_destroy;
+ 	vr->base.buffer_init = vulkan_renderer_buffer_init;
+ 	vr->base.can_render_straight_alpha = vulkan_renderer_can_render_straight_alpha;
