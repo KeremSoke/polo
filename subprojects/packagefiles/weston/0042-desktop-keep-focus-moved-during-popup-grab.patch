@@ -1,0 +1,58 @@
+--- a/libweston/desktop/seat.c
++++ b/libweston/desktop/seat.c
+@@ -511,6 +511,28 @@
+ 	return true;
+ }
+ 
++static bool
++popup_grab_owns_focus(struct weston_desktop_seat *seat,
++		      struct weston_surface *focus)
++{
++	struct wl_list *link;
++
++	if (focus == NULL || focus == seat->popup_grab.restore_focus)
++		return true;
++	if (seat->popup_grab.grab_surface != NULL &&
++	    focus == weston_desktop_surface_get_surface(seat->popup_grab.grab_surface))
++		return true;
++	for (link = seat->popup_grab.surfaces.next;
++	     link != &seat->popup_grab.surfaces; link = link->next) {
++		struct weston_desktop_surface *popup =
++			weston_desktop_surface_from_grab_link(link);
++
++		if (focus == weston_desktop_surface_get_surface(popup))
++			return true;
++	}
++	return false;
++}
++
+ static void
+ weston_desktop_seat_popup_grab_end(struct weston_desktop_seat *seat)
+ {
+@@ -518,6 +540,8 @@
+ 	struct weston_pointer *pointer = weston_seat_get_pointer(seat->seat);
+ 	struct weston_touch *touch = weston_seat_get_touch(seat->seat);
+ 	struct weston_tablet_tool *tool;
++	bool restore = keyboard == NULL ||
++		       popup_grab_owns_focus(seat, keyboard->focus);
+ 
+ 	while (!wl_list_empty(&seat->popup_grab.surfaces)) {
+ 		struct wl_list *link = seat->popup_grab.surfaces.prev;
+@@ -533,7 +557,7 @@
+ 	    keyboard->grab->interface == &weston_desktop_seat_keyboard_popup_grab_interface) {
+ 		weston_keyboard_end_grab(keyboard);
+ 
+-		if (seat->popup_grab.grab_surface != NULL) {
++		if (restore && seat->popup_grab.grab_surface != NULL) {
+ 			struct weston_desktop_surface *grab_desktop_surface;
+ 			struct weston_surface *grab_surface;
+ 
+@@ -541,7 +565,7 @@
+ 			grab_surface =
+ 				weston_desktop_surface_get_surface(grab_desktop_surface);
+ 			weston_keyboard_set_focus(keyboard, grab_surface);
+-		} else if (seat->popup_grab.restore_focus != NULL) {
++		} else if (restore && seat->popup_grab.restore_focus != NULL) {
+ 			weston_keyboard_set_focus(keyboard,
+ 						  seat->popup_grab.restore_focus);
+ 		}

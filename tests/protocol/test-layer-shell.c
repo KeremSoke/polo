@@ -700,8 +700,8 @@ static const struct xdg_popup_listener popup_popup_listener = {
 /* A popup attached to a layer surface through get_popup (NULL xdg parent):
  * the positioner geometry is an offset from the layer surface's view. */
 static struct popup *
-popup_create(struct harness *h, struct layer_surface *parent, int x, int y,
-	     int width, int height)
+popup_create_grabbed(struct harness *h, struct layer_surface *parent, int x,
+		     int y, int width, int height, uint32_t grab_serial)
 {
 	struct popup *p = calloc(1, sizeof *p);
 	struct xdg_positioner *positioner;
@@ -723,6 +723,8 @@ popup_create(struct harness *h, struct layer_surface *parent, int x, int y,
 	xdg_surface_add_listener(p->xdg_surface, &popup_surface_listener, p);
 	xdg_popup_add_listener(p->xdg_popup, &popup_popup_listener, p);
 	zwlr_layer_surface_v1_get_popup(parent->layer_surface, p->xdg_popup);
+	if (grab_serial != 0)
+		xdg_popup_grab(p->xdg_popup, h->seat, grab_serial);
 	wl_surface_commit(p->surface);
 
 	for (i = 0; i < 20 && !p->configured; i++)
@@ -731,6 +733,13 @@ popup_create(struct harness *h, struct layer_surface *parent, int x, int y,
 	xdg_positioner_destroy(positioner);
 	harness_wait_frame(h, p->surface);
 	return p;
+}
+
+static struct popup *
+popup_create(struct harness *h, struct layer_surface *parent, int x, int y,
+	     int width, int height)
+{
+	return popup_create_grabbed(h, parent, x, y, width, height, 0);
 }
 
 static void
@@ -814,6 +823,63 @@ test_on_demand_release(struct harness *h)
 
 	layer_surface_destroy(panel);
 	harness_window_destroy(w);
+}
+
+/* A panel menu holds a popup grab. A window that maps while it is open takes
+ * the focus, the menu closes because it lost the keyboard, and the keyboard
+ * must stay on the new window instead of going back to whatever had it
+ * before the menu opened. */
+static void
+test_popup_grab_new_window(struct harness *h)
+{
+	const uint32_t modes[] = { KBD_NONE, KBD_ON_DEMAND };
+
+	for (size_t i = 0; i < sizeof modes / sizeof modes[0]; i++) {
+		const char *mode = modes[i] == KBD_NONE ? "none" : "on-demand";
+		struct harness_window *first, *second;
+		struct layer_surface *panel;
+		struct popup *menu;
+
+		panel = layer_surface_create(h, "grab-panel", LAYER_TOP, NULL,
+					     ANCHOR_TOP | ANCHOR_LEFT, -1, -1,
+					     -1, -1, -1, -1, modes[i], 200, 50);
+		harness_roundtrip(h);
+		first = harness_window_create(h, 300, 200, "grab-first");
+		harness_roundtrip(h);
+		CHECK(h->keyboard_focus == first->surface,
+		      "%s: the first window does not have the keyboard", mode);
+
+		harness_move_pointer_absolute(h, 20, 20);
+		harness_button(h, BTN_LEFT, true);
+		menu = popup_create_grabbed(h, panel, 10, 40, 120, 60,
+					    h->last_button_serial);
+		harness_button(h, BTN_LEFT, false);
+		harness_roundtrip(h);
+		CHECK(h->keyboard_focus == menu->surface,
+		      "%s: the grabbing menu does not have the keyboard", mode);
+
+		second = harness_window_create(h, 300, 200, "grab-second");
+		harness_roundtrip(h);
+		CHECK(harness_window_info(second)->focused,
+		      "%s: the window mapped under the menu is not focused",
+		      mode);
+		popup_destroy(menu);
+		harness_roundtrip(h);
+		harness_roundtrip(h);
+		CHECK(h->keyboard_focus == second->surface,
+		      "%s: closing the menu took the keyboard from the new "
+		      "window",
+		      mode);
+		harness_key(h, KEY_A, true);
+		harness_key(h, KEY_A, false);
+		CHECK(h->last_key_surface == second->surface,
+		      "%s: a key did not reach the new window", mode);
+
+		layer_surface_destroy(panel);
+		harness_window_destroy(second);
+		harness_window_destroy(first);
+		harness_roundtrip(h);
+	}
 }
 
 static void
@@ -1133,6 +1199,7 @@ main(int argc, char **argv)
 	test_cycle_panels(h);
 	test_vt_switch(h);
 	test_popups(h);
+	test_popup_grab_new_window(h);
 	test_on_demand_release(h);
 	test_errors(h);
 	test_output_loss(h);

@@ -45,4 +45,5 @@ diff_files =
   weston/0038-desktop-tolerate-size-mismatch.patch,
   weston/0039-drm-cursor-plane-zpos-check.patch,
   weston/0040-renderer-release-buffer-of-unmapped-surface.patch,
-  weston/0041-drm-keep-planes-of-outputs-outside-recovery-commit.patch
+  weston/0041-drm-keep-planes-of-outputs-outside-recovery-commit.patch,
+  weston/0042-desktop-keep-focus-moved-during-popup-grab.patch
