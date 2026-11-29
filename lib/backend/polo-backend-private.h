@@ -60,9 +60,10 @@ struct _PoloBackendServer {
 	GHashTable *views;      /* weston_view -> PoloBackendView */
 	/* Server-decoration decisions received before their toplevel exists. */
 	GHashTable *early_server_decorations;
-	GHashTable *fake_heads; /* names of polo_test_v1 add_output heads */
-	guint monitor_count;    /* for polo_test_v1 get_outputs */
-	struct udev *gpu_udev;  /* gpu-reset.c, DRM only */
+	GHashTable *fake_heads;    /* names of polo_test_v1 add_output heads */
+	GHashTable *head_monitors; /* weston_head -> its output's monitor */
+	guint monitor_count;       /* for polo_test_v1 get_outputs */
+	struct udev *gpu_udev;     /* gpu-reset.c, DRM only */
 	struct udev_monitor *gpu_monitor;
 	guint gpu_source;
 	int output_width; /* windowed/headless outputs */
@@ -72,6 +73,8 @@ struct _PoloBackendServer {
 	int n_output_scales;
 
 	struct wl_listener heads_changed_listener;
+	guint head_retry_source;
+	guint head_retries;
 	struct wl_listener seat_created_listener;
 	struct wl_listener client_created_listener;
 
