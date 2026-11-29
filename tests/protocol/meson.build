@@ -123,6 +123,20 @@ test('toplevel-icon', executable('test-toplevel-icon', 'test-toplevel-icon.c', d
 )
 drm_syncobj_deps = [dependency('libdrm', required: false), dependency('gbm', required: false)]
 if drm_syncobj_deps[0].found() and drm_syncobj_deps[1].found()
+  unmap_release_exe = executable('test-unmap-release', 'test-unmap-release.c',
+                                 dependencies: [harness_dep] + drm_syncobj_deps)
+  test('unmap-release', unmap_release_exe,
+    args: [polo_exe],
+    env: protocol_test_env,
+    suite: 'protocol',
+    timeout: 60,
+  )
+  test('unmap-release-gl', unmap_release_exe,
+    args: [polo_exe, 'gl'],
+    env: protocol_test_env,
+    suite: 'protocol',
+    timeout: 60,
+  )
   test('drm-syncobj', executable('test-drm-syncobj', 'test-drm-syncobj.c', dependencies: [harness_dep] + drm_syncobj_deps),
     args: [polo_exe],
     env: protocol_test_env,
