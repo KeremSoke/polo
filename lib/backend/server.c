@@ -163,6 +163,41 @@ right_edge(PoloBackendServer *server)
 }
 
 static void
+heads_changed(struct wl_listener *listener, void *data);
+
+static char *
+head_monitor(struct weston_head *head)
+{
+	return g_strdup_printf("%s\n%s\n%s", head->make ? head->make : "",
+			       head->model ? head->model : "",
+			       head->serial_number ? head->serial_number : "");
+}
+
+static gboolean
+output_name_taken(PoloBackendServer *server, const char *name)
+{
+	struct weston_output *output;
+
+	wl_list_for_each(output, &server->compositor->output_list,
+			 link) if (g_strcmp0(output->name, name) ==
+				   0) return TRUE;
+	wl_list_for_each(output, &server->compositor->pending_output_list,
+			 link) if (g_strcmp0(output->name, name) ==
+				   0) return TRUE;
+	return FALSE;
+}
+
+static gboolean
+retry_heads(gpointer data)
+{
+	PoloBackendServer *server = data;
+
+	server->head_retry_source = 0;
+	heads_changed(&server->heads_changed_listener, NULL);
+	return G_SOURCE_REMOVE;
+}
+
+static void
 head_enable(PoloBackendServer *server, struct weston_head *head)
 {
 	struct weston_output *output;
@@ -170,11 +205,23 @@ head_enable(PoloBackendServer *server, struct weston_head *head)
 
 	output = weston_compositor_create_output(server->compositor, head,
 						 weston_head_get_name(head));
+	if (!output && output_name_taken(server, weston_head_get_name(head)) &&
+	    server->head_retries < 40) {
+		/* A monitor plugged back in before its old output finished
+		 * going (it waits for a page flip): try again once it has. */
+		server->head_retries++;
+		if (!server->head_retry_source)
+			server->head_retry_source =
+				g_timeout_add(50, retry_heads, server);
+		return;
+	}
 	if (!output) {
 		polo_log_scope_warning(log_scope(), "cannot create output %s",
 				       weston_head_get_name(head));
 		return;
 	}
+	server->head_retries = 0;
+	g_hash_table_insert(server->head_monitors, head, head_monitor(head));
 
 	/* Nested outputs use the requested size and go to the right of the
 	 * others (also after a reconnection); DRM layout is chosen by Vala. */
@@ -252,6 +299,26 @@ heads_changed(struct wl_listener *listener, void *data)
 		 * the output: rebuilding it takes panels, backgrounds and
 		 * window placement with it. The layout is chosen again below.
 		 */
+		/* A different monitor on the connector without a disconnect
+		 * in between (a KVM, a dock, a TV switching inputs) is
+		 * plugged in like one: the output's modes are the old
+		 * monitor's, and libweston only renews them for a new
+		 * output. */
+		if (connected && weston_head_get_output(head)) {
+			char *now = head_monitor(head);
+			const char *was = g_hash_table_lookup(
+				server->head_monitors, head);
+
+			if (weston_head_is_device_changed(head) && was &&
+			    g_strcmp0(was, "\n\n") != 0 &&
+			    g_strcmp0(now, was) != 0) {
+				g_free(now);
+				head_disable(server, head);
+			} else {
+				g_hash_table_insert(server->head_monitors, head,
+						    now);
+			}
+		}
 		if (connected && !weston_head_get_output(head) &&
 		    !weston_head_is_non_desktop(head))
 			head_enable(server, head);
@@ -917,6 +984,7 @@ polo_backend_server_stop(PoloBackendServer *server)
 
 		wl_list_remove(&server->seat_created_listener.link);
 		wl_list_remove(&server->heads_changed_listener.link);
+		g_clear_handle_id(&server->head_retry_source, g_source_remove);
 		for (i = 0; i < POLO_BACKEND_N_LAYERS; i++)
 			weston_layer_fini(&server->layers[i].layer);
 
@@ -1083,6 +1151,7 @@ polo_backend_server_finalize(GObject *object)
 	g_hash_table_unref(server->views);
 	g_hash_table_unref(server->early_server_decorations);
 	g_hash_table_unref(server->fake_heads);
+	g_hash_table_unref(server->head_monitors);
 	g_free(server->socket_name);
 	g_free(server->test_color_table);
 	g_free(server->cursor_theme);
@@ -1157,6 +1226,8 @@ polo_backend_server_init(PoloBackendServer *server)
 		g_hash_table_new(g_direct_hash, g_direct_equal);
 	server->fake_heads =
 		g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+	server->head_monitors = g_hash_table_new_full(
+		g_direct_hash, g_direct_equal, NULL, g_free);
 	wl_list_init(&server->test_resources);
 	wl_list_init(&server->foreign_toplevels);
 	wl_list_init(&server->foreign_toplevel_managers);
