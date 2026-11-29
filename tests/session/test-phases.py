@@ -71,6 +71,7 @@ class Session:
                     'if [ -n "$POLO_TEST_HANG" ]; then exec sleep 60; fi\n')
         os.chmod(self.mark, os.stat(self.mark).st_mode | stat.S_IEXEC)
         self.settings = settings
+        self.config_dirs = self.tmp + "/none"
         self.process = None
         self.path_prefix = None
         self.shell_ui = ""
@@ -83,7 +84,7 @@ class Session:
 
     def start(self, *args, hang=False, autostart=True, session=True):
         env = dict(os.environ, HOME=self.tmp, XDG_CONFIG_HOME=self.config,
-                   XDG_CONFIG_DIRS=self.tmp + "/none", XDG_DATA_DIRS=self.tmp + "/data",
+                   XDG_CONFIG_DIRS=self.config_dirs, XDG_DATA_DIRS=self.tmp + "/data",
                    XDG_DATA_HOME=self.tmp + "/none", XDG_RUNTIME_DIR=self.tmp + "/run",
                    GSETTINGS_SCHEMA_DIR=os.environ["GSETTINGS_SCHEMA_DIR"] + ":/usr/share/glib-2.0/schemas",
                    GSETTINGS_BACKEND="memory", POLO_SHELL_UI=self.shell_ui, POLO_TEST_LOG=self.log,
@@ -176,7 +177,7 @@ def order_and_wait():
         check(env.get("XDG_ACTIVATION_TOKEN") and
               env.get("DESKTOP_STARTUP_ID") == env.get("XDG_ACTIVATION_TOKEN"), "no activation token")
         check("WAYLAND_SOCKET" not in env, "a plain app was trusted")
-        check("WAYLAND_SOCKET" in s.env_of("listed"), "the allow-list by desktop id was ignored")
+        check("WAYLAND_SOCKET" not in s.env_of("listed"), "a listed desktop id in the user's autostart was trusted")
 
         with open(f"{s.log}.codes.args") as f:
             arguments = f.read().splitlines()
@@ -267,14 +268,59 @@ def x11_defaults():
 
 
 def required_and_allowed_program():
-    s = Session("org.mate.polo.session/trusted-components=['allowed-mark']")
+    s = Session("org.mate.polo.session/trusted-components=['allowed-mark','bash','idonly','sysid','copied','edited']")
+    system = tempfile.mkdtemp(prefix="pph-system-", dir="/tmp")
     try:
         program = s.tmp + "/allowed-mark"
         shutil.copy(s.mark, program)
         s.entry("program", exec_line=f"{program} program")
+        s.entry("rooted", exec_line=f"bash {s.mark} rooted")
+        s.entry("wrapped", exec_line=f"env FOO=1 bash {s.mark} wrapped")
+        s.entry("idonly", exec_line=f"sh {s.mark} idonly")
+        os.makedirs(system + "/autostart")
+        s.entry("sysid", directory=system + "/autostart", exec_line=f"sh {s.mark} sysid")
+        s.entry("copied", directory=system + "/autostart", exec_line=f"sh {s.mark} copied")
+        s.entry("copied", "X-MATE-Autostart-Delay=0", exec_line=f"sh {s.mark} copied")
+        s.entry("edited", directory=system + "/autostart", exec_line=f"sh {s.mark} edited")
+        s.entry("edited", exec_line=f"sh {s.mark} edited --gtk-module=evil")
+        randr = shutil.which("wlr-randr")
+        preload = os.path.abspath("tests/protocol/libtrust-preload.so")
+        check_code = randr is not None and os.stat(randr).st_uid == 0 and os.path.exists(preload)
+        if check_code:
+            s.entry("randr", exec_line=f'bash -c "exec wlr-randr > {s.tmp}/randr.txt 2>&1"')
+            s.entry("preloaded", exec_line=f'bash -c "LD_PRELOAD={preload} exec wlr-randr > {s.tmp}/preloaded.txt 2>&1"')
+        s.config_dirs = system
+        os.environ["POLO_TEST_TRUST"] = "deny"
         s.start()
-        check(wait_for(lambda: "start program" in s.lines(), 10), "never started")
-        check("WAYLAND_SOCKET" in s.env_of("program"), "the allow-list by program was ignored")
+        del os.environ["POLO_TEST_TRUST"]
+        names = ["program", "rooted", "wrapped", "idonly", "sysid", "copied", "edited"]
+        check(wait_for(lambda: {"start " + n for n in names} <= set(s.lines()), 10), "never started")
+
+        def trusted(name):
+            return "WAYLAND_SOCKET" in s.env_of(name)
+        root_owned = lambda name: os.stat(shutil.which(name)).st_uid == 0
+        system_trusted = os.geteuid() == 0 and root_owned("sh")
+        check(not trusted("program"), "a listed program the user owns was trusted")
+        check(trusted("rooted") == root_owned("bash"),
+              "the user's entry for a listed root-owned program was " +
+              ("not trusted" if root_owned("bash") else "trusted although the program is the user's"))
+        check(not trusted("wrapped"), "the user's entry wrapping a listed program in env was trusted")
+        check(not trusted("idonly"), "the user's entry was trusted by its desktop id")
+        check(trusted("sysid") == system_trusted, "a system entry listed by desktop id was " +
+              ("not trusted" if system_trusted else "trusted although its file is the user's"))
+        check(trusted("copied") == system_trusted, "the user's unchanged copy of a system entry was " +
+              ("not trusted" if system_trusted else "trusted although the system file is the user's"))
+        check(not trusted("edited"), "the user's copy of a system entry with a changed Exec was trusted")
+        if check_code and root_owned("bash"):
+            def randr_done():
+                return all(os.path.exists(f"{s.tmp}/{n}.txt") and os.path.getsize(f"{s.tmp}/{n}.txt") > 0
+                           for n in ("randr", "preloaded"))
+            check(wait_for(randr_done, 10), "wlr-randr never reported")
+            with open(f"{s.tmp}/randr.txt") as f:
+                check("headless" in f.read(), "a trusted autostart program was refused output management")
+            with open(f"{s.tmp}/preloaded.txt") as f:
+                check("headless" not in f.read(),
+                      "a trusted autostart program with a library the user owns preloaded got output management")
         def logged():
             with open(s.tmp + "/polo.log") as f:
                 return "display manager: " in f.read()
@@ -282,6 +328,7 @@ def required_and_allowed_program():
         check(s.process.poll() is None, "polo stopped with no GDM on the bus")
     finally:
         s.close()
+        shutil.rmtree(system, ignore_errors=True)
 
 
 def restarts():

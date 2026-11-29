@@ -4,9 +4,8 @@
  *
  * Which clients may see privileged globals. The C side only asks; this
  * file decides. A privileged global is denied unless the client is one Polo
- * started as trusted, descends from a helper Polo started, or runs a
- * root-owned executable on the trusted list; a sandboxed client never sees
- * one.
+ * started as trusted, or runs a root-owned executable on the trusted list;
+ * a sandboxed client never sees one.
  */
 
 namespace Polo {
@@ -85,7 +84,8 @@ namespace Polo {
         }
 
         private bool is_vouched_for (Backend.Client client) {
-            return Policy.TrustRules.executable_trusted (client.get_executable (), trusted_executables);
+            return Policy.TrustRules.executable_trusted (client.get_executable (), trusted_executables) &&
+                   client.get_code_root_owned ();
         }
 
         public bool filter (Backend.Client client, string interface_name) {
@@ -100,6 +100,23 @@ namespace Polo {
             }
             if (CommandLine.test_mode && (interface_name == "polo_test_v1" || interface_name == "weston_capture_v1")) {
                 return true;
+            }
+            if (client.get_trusted () && is_privileged (interface_name)) {
+                string? reason = null;
+                if (!client.get_process_intact ()) {
+                    reason = "it no longer runs the program Polo started as trusted";
+                } else if (client.get_verify_code () && !client.get_code_root_owned ()) {
+                    reason = "it has code loaded that root does not own";
+                }
+                if (reason != null) {
+                    var key = "%d/%s".printf (client.get_pid (), reason);
+                    if (!logged.contains (key)) {
+                        logged.insert (key, true);
+                        Logging.scope (LogDomain.PROTOCOL).info ("denied privileged %s to pid %d: %s",
+                                                                 interface_name, client.get_pid (), reason);
+                    }
+                    return !deny_by_default;
+                }
             }
             if (!is_privileged (interface_name) || client.get_trusted () || client.get_pid () == Posix.getpid () ||
                 is_vouched_for (client)) {

@@ -84,6 +84,8 @@ protocol_test_env.set('GSETTINGS_SCHEMA_DIR', meson.project_build_root() / 'data
 # No helper unless a test names one.
 protocol_test_env.set('POLO_SHELL_UI', '')
 
+shared_library('trust-preload', 'trust-preload.c')
+
 foreach name : ['ssd', 'frame-input', 'shade', 'frame-scale', 'output-replug', 'decor-live', 'pixel-buffer-gl', 'cursor-no-theme', 'windows', 'interactive', 'outputs', 'managed-outputs', 'layer-shell', 'xdg-output', 'foreign-toplevel',
               'ext-foreign-toplevel-list', 'popups',
               'xfce-private', 'ext-workspace', 'focus', 'activation', 'keybindings', 'monitor-keybindings', 'edge-resistance', 'global-keybindings',

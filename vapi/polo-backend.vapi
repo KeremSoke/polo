@@ -1312,6 +1312,18 @@ namespace Polo {
             [CCode (cname = "polo_backend_client_get_executable")]
             public unowned string? get_executable ();
 
+            [CCode (cname = "polo_backend_client_get_code_root_owned")]
+            public bool get_code_root_owned ();
+
+            [CCode (cname = "polo_backend_client_get_process_intact")]
+            public bool get_process_intact ();
+
+            [CCode (cname = "polo_backend_client_set_verify_code")]
+            public void set_verify_code (bool verify_code);
+
+            [CCode (cname = "polo_backend_client_get_verify_code")]
+            public bool get_verify_code ();
+
             [CCode (cname = "polo_backend_client_get_trusted")]
             public bool get_trusted ();
 

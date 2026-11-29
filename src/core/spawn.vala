@@ -12,7 +12,8 @@ namespace Polo {
     public enum SpawnFlags {
         NONE = 0,
         TRUSTED,
-        X11
+        X11,
+        VERIFY_CODE
     }
 
     public class Spawn : GLib.Object {
@@ -36,7 +37,8 @@ namespace Polo {
                                        string[]? env = null)
                 throws GLib.Error {
             unowned Backend.Client? client;
-            return start (argv, SpawnFlags.TRUSTED in flags, out client, cwd, SpawnFlags.X11 in flags, env);
+            return start (argv, SpawnFlags.TRUSTED in flags, out client, cwd, SpawnFlags.X11 in flags, env,
+                          SpawnFlags.VERIFY_CODE in flags);
         }
 
         /* client: the trusted socket's server end, until its destroyed signal. */
@@ -49,7 +51,8 @@ namespace Polo {
         }
 
         private GLib.Subprocess start (string[] argv, bool trusted, out unowned Backend.Client? client,
-                                       string? cwd = null, bool x11 = false, string[]? env = null)
+                                       string? cwd = null, bool x11 = false, string[]? env = null,
+                                       bool verify_code = false)
                 throws GLib.Error {
             var launcher = new GLib.SubprocessLauncher (GLib.SubprocessFlags.NONE);
             foreach (unowned string assignment in env ?? new string[0]) {
@@ -76,6 +79,7 @@ namespace Polo {
             if (trusted) {
                 int fd = server.create_client_socket (out client);
                 client.set_trusted (true);
+                client.set_verify_code (verify_code);
                 launcher.take_fd (fd, CHILD_SOCKET_FD);
                 launcher.setenv ("WAYLAND_SOCKET", CHILD_SOCKET_FD.to_string (), true);
             }

@@ -1303,6 +1303,19 @@ const char *
 polo_backend_client_get_executable(PoloBackendClient *client);
 
 gboolean
+polo_backend_client_get_code_root_owned(PoloBackendClient *client);
+
+gboolean
+polo_backend_client_get_process_intact(PoloBackendClient *client);
+
+void
+polo_backend_client_set_verify_code(PoloBackendClient *client,
+				    gboolean verify_code);
+
+gboolean
+polo_backend_client_get_verify_code(PoloBackendClient *client);
+
+gboolean
 polo_backend_client_get_trusted(PoloBackendClient *client);
 
 gboolean

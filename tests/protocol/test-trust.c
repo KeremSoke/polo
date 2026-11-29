@@ -8,10 +8,12 @@
  * trusted only while its executable is a root-owned file.
  */
 
+#include <libgen.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/stat.h>
 
 #include "harness.h"
 
@@ -176,6 +178,84 @@ check_listed_executables(struct harness *h)
 	      "a path that only starts like ours is trusted");
 }
 
+static void
+check_preloaded_code(struct harness *h)
+{
+	char self[512], preload[600], command[1400];
+	ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
+	struct stat st;
+
+	if (n <= 0 || stat("/usr/bin/wlr-randr", &st) != 0 || st.st_uid != 0 ||
+	    geteuid() == 0) {
+		printf("no root-owned /usr/bin/wlr-randr, skipping the preload "
+		       "check\n");
+		return;
+	}
+	self[n] = '\0';
+	snprintf(preload, sizeof preload, "%s/libtrust-preload.so",
+		 dirname(self));
+	CHECK(stat(preload, &st) == 0, "no %s", preload);
+
+	harness_set_setting(h, "org.mate.polo.session", "trusted-executables",
+			    "['/usr/bin/wlr-randr']");
+	snprintf(command, sizeof command,
+		 "WAYLAND_DISPLAY=%s /usr/bin/wlr-randr > /dev/null 2>&1",
+		 h->socket);
+	CHECK(system(command) == 0,
+	      "a root-owned listed executable is not trusted");
+	snprintf(command, sizeof command,
+		 "LD_PRELOAD=%s WAYLAND_DISPLAY=%s /usr/bin/wlr-randr > "
+		 "/dev/null 2>&1",
+		 preload, h->socket);
+	CHECK(system(command) != 0,
+	      "a listed executable with a preloaded library the user owns is "
+	      "trusted");
+	harness_set_setting(h, "org.mate.polo.session", "trusted-executables",
+			    "@as []");
+}
+
+static void
+check_exec_into_another_program(int argc, char **argv)
+{
+	char path[128], copy[128], command[512];
+	char self[512];
+	ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
+	struct listing l;
+	struct harness *h;
+	FILE *in, *out;
+	int c;
+
+	CHECK(n > 0, "cannot find this test's executable");
+	self[n] = '\0';
+	snprintf(copy, sizeof copy, "/tmp/polo-trust-copy-%d", (int)getpid());
+	in = fopen(self, "rb");
+	out = fopen(copy, "wb");
+	CHECK(in && out, "cannot copy %s", self);
+	while ((c = fgetc(in)) != EOF)
+		fputc(c, out);
+	fclose(in);
+	fclose(out);
+	chmod(copy, 0755);
+	setenv("POLO_TRUST_COPY", copy, 1);
+
+	snprintf(path, sizeof path, "/tmp/polo-trust-copy-%d.txt", (int)getpid());
+	unlink(path);
+	snprintf(command, sizeof command, "%s --exec-copy %s", argv[0], path);
+	setenv("POLO_TEST_EXEC", command, 1);
+	h = harness_start(argc, argv);
+	read_listing(path, &l);
+	for (size_t i = 0; i < sizeof PRIVILEGED / sizeof PRIVILEGED[0]; i++)
+		CHECK(!has(&l, PRIVILEGED[i]),
+		      "a program the trusted client turned into sees %s",
+		      PRIVILEGED[i]);
+	for (size_t i = 0; i < sizeof ORDINARY / sizeof ORDINARY[0]; i++)
+		CHECK(has(&l, ORDINARY[i]), "the program it turned into lacks %s",
+		      ORDINARY[i]);
+	unlink(path);
+	unlink(copy);
+	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
+}
+
 int
 main(int argc, char **argv)
 {
@@ -184,6 +264,12 @@ main(int argc, char **argv)
 
 	if (argc == 3 && strcmp(argv[1], "--report") == 0)
 		return report(argv[2]);
+	if (argc == 3 && strcmp(argv[1], "--exec-copy") == 0) {
+		const char *copy = getenv("POLO_TRUST_COPY");
+
+		execl(copy, copy, "--report", argv[2], (char *)NULL);
+		return 5;
+	}
 	CHECK(argc >= 2, "usage: %s POLO", argv[0]);
 
 	setenv("POLO_TEST_TRUST", "deny", 1);
@@ -212,6 +298,9 @@ main(int argc, char **argv)
 
 	unlink(path);
 	check_listed_executables(h);
+	check_preloaded_code(h);
 	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
+
+	check_exec_into_another_program(argc, argv);
 	return 0;
 }

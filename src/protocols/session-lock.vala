@@ -129,8 +129,13 @@ namespace Polo.Protocols {
                 locker.force_exit ();
                 locker = null;
             }
+            var pinned = Policy.TrustRules.pinned_argv (argv, false);
+            if (pinned == null) {
+                Logging.scope (LogDomain.POLO).warning ("not trusting the locker: %s is not a program owned by root",
+                                                        argv[0]);
+            }
             try {
-                locker = spawn.launch (argv, SpawnFlags.TRUSTED);
+                locker = spawn.launch (pinned ?? argv, pinned != null ? SpawnFlags.TRUSTED : SpawnFlags.NONE);
             } catch (GLib.Error e) {
                 Logging.scope (LogDomain.POLO).warning ("cannot start %s: %s", argv[0], e.message);
                 return false;

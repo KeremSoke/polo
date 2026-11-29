@@ -32,6 +32,8 @@ struct _PoloBackendClient {
 	pid_t pid;
 	uid_t uid;
 	char *executable;
+	int code_root_owned;
+	gboolean verify_code;
 	gboolean trusted;
 	gboolean xserver;
 	char *sandbox_engine;
@@ -187,6 +189,7 @@ polo_backend_client_new(PoloBackendServer *server, struct wl_client *client)
 
 	self->server = server;
 	self->client = client;
+	self->code_root_owned = -1;
 	wl_client_get_credentials(client, &self->pid, &self->uid, &gid);
 	if (self->pid > 0) {
 		int pidfd = peer_pidfd(client);
@@ -237,6 +240,104 @@ polo_backend_client_get_executable(PoloBackendClient *client)
 	return client->executable;
 }
 
+static gboolean
+root_owned(const struct stat *st)
+{
+	return S_ISREG(st->st_mode) && st->st_uid == 0 &&
+		!(st->st_mode & (S_IWGRP | S_IWOTH));
+}
+
+static gboolean
+mapping_root_owned(pid_t pid, const char *range, const char *path)
+{
+	g_autofree char *mapped =
+		g_strdup_printf("/proc/%d/map_files/%s", (int)pid, range);
+	g_autofree char *name = NULL;
+	struct stat st;
+
+	if (stat(mapped, &st) == 0)
+		return root_owned(&st);
+	name = g_strdup(path);
+	if (g_str_has_suffix(name, " (deleted)"))
+		return FALSE;
+	return stat(name, &st) == 0 && root_owned(&st);
+}
+
+static gboolean
+mapped_code_root_owned(pid_t pid)
+{
+	g_autofree char *maps_path = g_strdup_printf("/proc/%d/maps", (int)pid);
+	g_autofree char *contents = NULL;
+	g_auto(GStrv) lines = NULL;
+
+	if (!g_file_get_contents(maps_path, &contents, NULL, NULL))
+		return FALSE;
+	lines = g_strsplit(contents, "\n", -1);
+	for (char **line = lines; *line; line++) {
+		char range[64], perms[8];
+		unsigned long inode;
+		int end = 0;
+		const char *path;
+
+		if (sscanf(*line, "%63s %7s %*s %*s %lu %n", range, perms,
+			   &inode, &end) < 3 ||
+		    perms[2] != 'x' || inode == 0)
+			continue;
+		path = *line + end;
+		if (path[0] != '/' || g_str_has_prefix(path, "/memfd:"))
+			continue;
+		if (!mapping_root_owned(pid, range, path))
+			return FALSE;
+	}
+	return TRUE;
+}
+
+void
+polo_backend_client_set_verify_code(PoloBackendClient *client,
+				    gboolean verify_code)
+{
+	g_return_if_fail(POLO_BACKEND_IS_CLIENT(client));
+	client->verify_code = verify_code;
+}
+
+gboolean
+polo_backend_client_get_verify_code(PoloBackendClient *client)
+{
+	g_return_val_if_fail(POLO_BACKEND_IS_CLIENT(client), FALSE);
+	return client->verify_code;
+}
+
+gboolean
+polo_backend_client_get_process_intact(PoloBackendClient *client)
+{
+	g_autofree char *now = NULL;
+	struct stat st;
+	int pidfd;
+
+	g_return_val_if_fail(POLO_BACKEND_IS_CLIENT(client), FALSE);
+	if (!client->executable || client->pid <= 0)
+		return FALSE;
+	pidfd = pidfd_open(client->pid, 0);
+	now = read_executable(client->pid, pidfd);
+	if (pidfd >= 0)
+		close(pidfd);
+	if (!now)
+		return FALSE;
+	if (g_strcmp0(now, client->executable) == 0)
+		return TRUE;
+	return stat(now, &st) == 0 && root_owned(&st);
+}
+
+gboolean
+polo_backend_client_get_code_root_owned(PoloBackendClient *client)
+{
+	g_return_val_if_fail(POLO_BACKEND_IS_CLIENT(client), FALSE);
+	if (client->code_root_owned < 0)
+		client->code_root_owned =
+			client->pid > 0 && mapped_code_root_owned(client->pid);
+	return client->code_root_owned;
+}
+
 gboolean
 polo_backend_client_get_trusted(PoloBackendClient *client)
 {
@@ -255,6 +356,7 @@ polo_backend_client_set_process(PoloBackendClient *client, int pid)
 	pidfd = pidfd_open(pid, 0);
 	g_free(client->executable);
 	client->executable = read_executable(pid, pidfd);
+	client->code_root_owned = -1;
 	if (pidfd >= 0)
 		close(pidfd);
 }

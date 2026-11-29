@@ -225,7 +225,21 @@ namespace Polo {
                 return -1;
             }
             try {
-                var flags = is_trusted (app, argv[0]) ? SpawnFlags.TRUSTED : SpawnFlags.NONE;
+                var flags = SpawnFlags.NONE;
+                var source = system_copy (app) ?? app;
+                if (source != app) {
+                    argv = source.argv ();
+                }
+                bool system = Policy.TrustRules.system_file (source.path);
+                if (wants_trust (app, source, argv, system)) {
+                    var pinned = Policy.TrustRules.pinned_argv (argv, system);
+                    if (pinned != null) {
+                        argv = pinned;
+                        flags = system ? SpawnFlags.TRUSTED : SpawnFlags.TRUSTED | SpawnFlags.VERIFY_CODE;
+                    } else {
+                        log.warning ("not trusting %s: %s is not a program owned by root", app.id, argv[0]);
+                    }
+                }
                 if (is_listed (app, argv[0], x11_components)) {
                     flags |= SpawnFlags.X11;
                 }
@@ -241,8 +255,38 @@ namespace Polo {
             }
         }
 
-        private bool is_trusted (AutostartApp app, string program) {
-            return app.required || is_listed (app, program, trusted_components);
+        private AutostartApp? system_copy (AutostartApp app) {
+            if (app.command == null || Policy.TrustRules.system_file (app.path)) {
+                return null;
+            }
+            foreach (unowned string dir in Autostart.directories ()) {
+                var path = GLib.Path.build_filename (dir, app.id);
+                if (path == app.path || !Policy.TrustRules.system_file (path)) {
+                    continue;
+                }
+                var system = AutostartApp.load (path);
+                return system != null && system.command == app.command ? system : null;
+            }
+            return null;
+        }
+
+        private bool wants_trust (AutostartApp app, AutostartApp source, string[] argv, bool system) {
+            int index = Policy.TrustRules.program_index (argv);
+            if (index >= argv.length) {
+                return false;
+            }
+            if (system) {
+                return app.required || is_listed (source, argv[index], trusted_components);
+            }
+            if (!app.required && !(GLib.Path.get_basename (argv[index]) in trusted_components)) {
+                return false;
+            }
+            if (index > 0) {
+                Logging.scope (LogDomain.POLO).info ("not trusting %s: the user's own entry wraps its program in env",
+                                                     app.id);
+                return false;
+            }
+            return true;
         }
 
         private static bool is_listed (AutostartApp app, string program, string[] list) {
