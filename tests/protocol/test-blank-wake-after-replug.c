@@ -49,12 +49,12 @@ main(int argc, char **argv)
 	harness_connect_output(h, "HDMI-A-1", true);
 	pump(h, 200);
 
+	window = harness_window_create(h, 300, 200, "frames");
+	harness_wait_frame(h, window->surface);
 	harness_set_setting(h, "org.mate.power-manager", "sleep-display-ac",
 			    "1");
 	harness_set_setting(h, "org.mate.power-manager",
 			    "sleep-display-battery", "1");
-	window = harness_window_create(h, 300, 200, "frames");
-	harness_wait_frame(h, window->surface);
 
 	for (int cycle = 0; cycle < 3; cycle++) {
 		pump(h, 2600);
