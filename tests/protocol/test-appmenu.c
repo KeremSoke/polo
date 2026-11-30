@@ -146,6 +146,16 @@ main(int argc, char **argv)
 	CHECK(strcmp(seen.title, "first renamed") == 0, "title not sent: %s",
 	      seen.title);
 
+	xdg_toplevel_set_title(first->xdg_toplevel, "bad\xff\xfe");
+	xdg_toplevel_set_app_id(first->xdg_toplevel, "org.test.\xff");
+	wl_surface_commit(first->surface);
+	harness_roundtrip(h);
+	harness_roundtrip(h);
+	CHECK(strcmp(seen.title, "bad\xef\xbf\xbd\xef\xbf\xbd") == 0 &&
+		      strcmp(seen.app_id, "org.test.\xef\xbf\xbd") == 0,
+	      "invalid UTF-8 sent as is: title %s app %s", seen.title,
+	      seen.app_id);
+
 	org_kde_kwin_appmenu_release(menu);
 	harness_roundtrip(h);
 	CHECK(!seen.has_menu, "released menu still sent");

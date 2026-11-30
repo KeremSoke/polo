@@ -88,14 +88,24 @@ seat_handle(PoloBackendToplevel *self, struct weston_seat *seat)
 	return polo_backend_server_lookup_seat(self->server, seat);
 }
 
+static char *
+valid_utf8(const char *value)
+{
+	return value ? g_utf8_make_valid(value, -1) : NULL;
+}
+
 static gboolean
 str_changed(char **cache, const char *value)
 {
-	if (g_strcmp0(*cache, value) == 0)
+	char *valid = valid_utf8(value);
+
+	if (g_strcmp0(*cache, valid) == 0) {
+		g_free(valid);
 		return FALSE;
+	}
 
 	g_free(*cache);
-	*cache = g_strdup(value);
+	*cache = valid;
 	return TRUE;
 }
 
@@ -137,9 +147,9 @@ surface_added(struct weston_desktop_surface *desktop_surface, void *data)
 	self->desktop_surface = desktop_surface;
 	self->view = polo_backend_view_new(server, view, self);
 	self->title =
-		g_strdup(weston_desktop_surface_get_title(desktop_surface));
+		valid_utf8(weston_desktop_surface_get_title(desktop_surface));
 	self->app_id =
-		g_strdup(weston_desktop_surface_get_app_id(desktop_surface));
+		valid_utf8(weston_desktop_surface_get_app_id(desktop_surface));
 	self->server_decorated = g_hash_table_remove(
 		server->early_server_decorations,
 		weston_desktop_surface_get_surface(desktop_surface));
