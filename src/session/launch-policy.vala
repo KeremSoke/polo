@@ -33,10 +33,18 @@ namespace Polo {
             return new LaunchPolicy (settings.get_strv ("trusted-components"), settings.get_strv ("x11-components"));
         }
 
+        public static string[] copy_argv (string[] argv) {
+            var copy = new string[argv.length];
+            for (int i = 0; i < argv.length; i++) {
+                copy[i] = argv[i];
+            }
+            return copy;
+        }
+
         public LaunchDecision decide (AutostartApp app, string[] argv) throws GLib.ShellError {
             unowned LogScope log = Logging.scope (LogDomain.POLO);
             var decision = new LaunchDecision ();
-            decision.argv = argv;
+            decision.argv = copy_argv (argv);
             var source = system_copy (app) ?? app;
             if (source != app) {
                 decision.argv = source.argv ();
@@ -45,7 +53,7 @@ namespace Polo {
             if (wants_trust (app, source, decision.argv, system, out decision.untrusted_reason)) {
                 var pinned = Policy.TrustRules.pinned_argv (decision.argv, system);
                 if (pinned != null) {
-                    decision.argv = pinned;
+                    decision.argv = (owned) pinned;
                     decision.flags = system ? SpawnFlags.TRUSTED : SpawnFlags.TRUSTED | SpawnFlags.VERIFY_CODE;
                 } else {
                     decision.untrusted_reason = "%s is not a program owned by root".printf (decision.argv[0]);

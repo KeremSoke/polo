@@ -198,7 +198,7 @@ namespace Polo {
 
         private void on_start (Backend.SessionComponent component) {
             string[] argv = component.get_argv ();
-            string[] run = argv;
+            string[] run = LaunchPolicy.copy_argv (argv);
             var flags = SpawnFlags.NONE;
             string? reason = null;
             unowned string? path = component.get_desktop_path ();
@@ -223,7 +223,7 @@ namespace Polo {
                 } else {
                     try {
                         var decision = policy.decide (app, argv);
-                        run = decision.argv;
+                        run = LaunchPolicy.copy_argv (decision.argv);
                         flags = decision.flags;
                         reason = decision.untrusted_reason;
                     } catch (GLib.ShellError e) {
@@ -238,7 +238,7 @@ namespace Polo {
                 if (desktop.x11_supported && !desktop.x11_failed) {
                     var pending = new Pending ();
                     pending.component = component;
-                    pending.argv = run;
+                    pending.argv = LaunchPolicy.copy_argv (run);
                     pending.flags = flags;
                     pending.reason = reason;
                     waiting_x11.append (pending);
