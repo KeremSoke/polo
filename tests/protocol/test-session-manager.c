@@ -395,6 +395,21 @@ read_result(const char *path)
 	return text;
 }
 
+static int
+file_has(const char *path, const char *needle)
+{
+	char buffer[2048];
+	FILE *f = fopen(path, "r");
+	int found = 0;
+
+	if (!f)
+		return 0;
+	while (!found && fgets(buffer, sizeof buffer, f))
+		found = strstr(buffer, needle) != NULL;
+	fclose(f);
+	return found;
+}
+
 static const char *
 line(const char *text, const char *key)
 {
@@ -417,6 +432,7 @@ main(int argc, char **argv)
 {
 	char self[512], out_path[256], dir[] = "/tmp/polo-sm-test-XXXXXX";
 	char command[1400];
+	char log_path[300];
 	struct harness *h;
 	const char *text;
 	ssize_t n;
@@ -445,6 +461,8 @@ main(int argc, char **argv)
 	snprintf(command, sizeof command, "%s --sm %s %s %s", self, out_path,
 		 dir, self);
 	setenv("POLO_TEST_SESSION_MANAGER", command, 1);
+	snprintf(log_path, sizeof log_path, "%s/polo.log", dir);
+	setenv("POLO_TEST_LOG", log_path, 1);
 	setenv("POLO_TEST_TRUST", "deny", 1);
 	setenv("POLO_XWAYLAND", "off", 1);
 	setenv("POLO_TEST_SETTINGS",
@@ -486,5 +504,10 @@ main(int argc, char **argv)
 	      "terminate: %s", line(text, "terminated"));
 
 	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
+	CHECK(!file_has(log_path, "assertion"),
+	      "Polo logged a failed assertion, see %s", log_path);
+	snprintf(command, sizeof command, "rm -rf '%s'", dir);
+	if (system(command) != 0)
+		fprintf(stderr, "could not remove %s\n", dir);
 	return 0;
 }

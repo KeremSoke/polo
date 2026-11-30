@@ -545,7 +545,9 @@ namespace Polo {
                     shell_ui = null;
                 }
                 spawn.end_children (loop, CHILD_TERM_SECONDS);
-                session_manager.release_session_manager ();
+                if (session_manager != null) {
+                    session_manager.release_session_manager ();
+                }
             }
             if (session_env != null) {
                 session_env.withdraw ();
