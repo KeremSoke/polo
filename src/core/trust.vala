@@ -33,6 +33,7 @@ namespace Polo {
             "zwp_input_method_manager_v2",
             "zwp_virtual_keyboard_manager_v1",
             "polo_shell_ui_v1",
+            "mate_session_manager_v1",
             "wp_security_context_manager_v1",
             "polo_test_v1",
             "weston_capture_v1",
@@ -67,6 +68,9 @@ namespace Polo {
         /* The only client that may see polo_shell_ui_v1. */
         public Backend.Client? shell_ui_client { get; set; default = null; }
 
+        /* The only client that may see mate_session_manager_v1. */
+        public Backend.Client? session_manager_client { get; set; default = null; }
+
         private GLib.HashTable<string, bool> privileged;
         private GLib.HashTable<string, bool> logged;
 
@@ -91,6 +95,10 @@ namespace Polo {
         public bool filter (Backend.Client client, string interface_name) {
             if (interface_name == "polo_shell_ui_v1") {
                 return client == shell_ui_client;
+            }
+            if (interface_name == "mate_session_manager_v1") {
+                return client == session_manager_client &&
+                       (client.get_any_program () || client.get_process_intact ());
             }
             if (interface_name == "zwp_xwayland_keyboard_grab_manager_v1") {
                 return client.get_xserver ();

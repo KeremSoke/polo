@@ -13,6 +13,10 @@
 
 namespace Polo.Shell {
     public class MediaKeyActions : GLib.Object, Input.MediaKeyTarget {
+        public delegate bool SessionAction (uint action);
+
+        public SessionAction? session_action = null;
+
         private const string DOMAIN = "mate-settings-daemon";
         private const string SOUND_SCHEMA = "org.mate.sound";
         private const string TOUCHPAD_SCHEMA = "org.mate.peripherals-touchpad";
@@ -131,10 +135,14 @@ namespace Polo.Shell {
                     sound (Input.MediaKey.VOLUME_UP, true);
                     break;
                 case Input.MediaKey.POWER:
-                    execute ("mate-session-save --shutdown-dialog");
+                    if (session_action == null || !session_action (SessionManagerBridge.ACTION_SHUTDOWN_DIALOG)) {
+                        execute ("mate-session-save --shutdown-dialog");
+                    }
                     break;
                 case Input.MediaKey.LOGOUT:
-                    execute ("mate-session-save --logout-dialog");
+                    if (session_action == null || !session_action (SessionManagerBridge.ACTION_LOGOUT)) {
+                        execute ("mate-session-save --logout-dialog");
+                    }
                     break;
                 case Input.MediaKey.EJECT:
                     eject ();

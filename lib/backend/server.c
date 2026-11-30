@@ -43,6 +43,7 @@ enum {
 	SIGNAL_ACTIVITY,
 	SIGNAL_LOCK_STATE_CHANGED,
 	SIGNAL_LOCK_RESTART_REQUESTED,
+	SIGNAL_CLIENT_CONNECTED,
 	N_SIGNALS,
 };
 
@@ -396,11 +397,11 @@ global_filter(const struct wl_client *wl_client, const struct wl_global *global,
 	PoloBackendServer *server = data;
 	PoloBackendClient *client;
 
-	if (!server->global_filter)
-		return true;
-
 	client = g_hash_table_lookup(server->clients, wl_client);
-	if (!client)
+	if (client && polo_backend_client_take_first_contact(client))
+		g_signal_emit(server, signals[SIGNAL_CLIENT_CONNECTED], 0,
+			      client);
+	if (!server->global_filter || !client)
 		return true;
 
 	return server->global_filter(client,
@@ -836,6 +837,9 @@ polo_backend_server_start(PoloBackendServer *server,
 	if (!polo_backend_shell_ui_global_init(server, error))
 		return FALSE;
 
+	if (!polo_backend_session_manager_global_init(server, error))
+		return FALSE;
+
 	if (!polo_backend_workspace_manager_init_global(server, error))
 		return FALSE;
 
@@ -1028,6 +1032,7 @@ polo_backend_server_stop(PoloBackendServer *server)
 		polo_backend_virtual_keyboard_fini(server);
 		polo_backend_kde_decoration_fini(server);
 		polo_backend_shell_ui_global_fini(server);
+		polo_backend_session_manager_global_fini(server);
 		polo_backend_workspace_manager_fini_global(server);
 		wl_display_destroy(server->display);
 		server->display = NULL;
@@ -1213,6 +1218,9 @@ polo_backend_server_class_init(PoloBackendServerClass *klass)
 	signals[SIGNAL_LOCK_RESTART_REQUESTED] = g_signal_new(
 		"lock-restart-requested", G_TYPE_FROM_CLASS(klass),
 		G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 0);
+	signals[SIGNAL_CLIENT_CONNECTED] = g_signal_new(
+		"client-connected", G_TYPE_FROM_CLASS(klass), G_SIGNAL_RUN_LAST,
+		0, NULL, NULL, NULL, G_TYPE_NONE, 1, POLO_BACKEND_TYPE_CLIENT);
 }
 
 static void

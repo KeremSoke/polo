@@ -35,6 +35,7 @@ client_protocols = {
   'gtk-shell': meson.project_source_root() / 'protocol' / 'gtk-shell.xml',
   'kde-appmenu': meson.project_source_root() / 'protocol' / 'kde-appmenu.xml',
   'mate-appmenu-v1': meson.project_source_root() / 'protocol' / 'mate-appmenu-v1.xml',
+  'mate-session-manager-v1': meson.project_source_root() / 'protocol' / 'mate-session-manager-v1.xml',
   'ext-data-control-v1': wayland_protocols_dir / 'staging' / 'ext-data-control' / 'ext-data-control-v1.xml',
   'wlr-data-control-unstable-v1': meson.project_source_root() / 'protocol' / 'wlr-data-control-unstable-v1.xml',
   'wlr-gamma-control-unstable-v1': meson.project_source_root() / 'protocol' / 'wlr-gamma-control-unstable-v1.xml',
@@ -89,7 +90,7 @@ shared_library('trust-preload', 'trust-preload.c')
 foreach name : ['ssd', 'frame-input', 'shade', 'frame-scale', 'output-replug', 'decor-live', 'pixel-buffer-gl', 'cursor-no-theme', 'windows', 'interactive', 'outputs', 'managed-outputs', 'layer-shell', 'xdg-output', 'foreign-toplevel',
               'ext-foreign-toplevel-list', 'popups',
               'xfce-private', 'ext-workspace', 'focus', 'activation', 'keybindings', 'monitor-keybindings', 'edge-resistance', 'global-keybindings',
-              'window-keybindings', 'keyboard-move-resize', 'mouse-actions', 'keyboard-config', 'tiling', 'decoration', 'primary-selection', 'text-input', 'idle-inhibit', 'idle-notify', 'session-lock', 'output-management', 'mate-output', 'mate-input-device', 'shortcuts-inhibit', 'cursor-shape', 'pointer-gestures', 'xdg-foreign', 'security-context', 'trust', 'system-bell', 'locate-pointer', 'accessx', 'data-control', 'clipboard-handover', 'gamma-control', 'image-copy-capture', 'wallpaper', 'wallpaper-monitors', 'background-owner', 'background-workspaces', 'hidden-commit', 'wallpaper-changes', 'custom-shortcuts', 'lamp-target', 'explicit-sync', 'held-keys', 'blank-wake', 'blank-wake-after-replug', 'resource-limits', 'stats', 'panel-damage', 'scanout', 'gpu-reset', 'misbehaving-clients', 'vt-switch', 'size-mismatch', 'title-dpi', 'appmenu']
+              'window-keybindings', 'keyboard-move-resize', 'mouse-actions', 'keyboard-config', 'tiling', 'decoration', 'primary-selection', 'text-input', 'idle-inhibit', 'idle-notify', 'session-lock', 'output-management', 'mate-output', 'mate-input-device', 'shortcuts-inhibit', 'cursor-shape', 'pointer-gestures', 'xdg-foreign', 'security-context', 'trust', 'system-bell', 'locate-pointer', 'accessx', 'data-control', 'clipboard-handover', 'gamma-control', 'image-copy-capture', 'wallpaper', 'wallpaper-monitors', 'background-owner', 'background-workspaces', 'hidden-commit', 'wallpaper-changes', 'custom-shortcuts', 'lamp-target', 'explicit-sync', 'held-keys', 'blank-wake', 'blank-wake-after-replug', 'resource-limits', 'stats', 'panel-damage', 'scanout', 'gpu-reset', 'misbehaving-clients', 'vt-switch', 'size-mismatch', 'title-dpi', 'appmenu', 'session-manager']
   test_deps = {'cursor-shape': [dependency('xcursor')], 'wallpaper': [dependency('cairo')], 'wallpaper-monitors': [dependency('cairo')], 'wallpaper-changes': [dependency('cairo')]}
   exe = executable('test-' + name, 'test-' + name + '.c',
     dependencies: [harness_dep] + test_deps.get(name, []))

@@ -28,10 +28,13 @@ namespace Polo {
         public static bool stats = false;
         public static string? xwayland = null;
         public static bool session = false;
+        public static string? session_manager = null;
 
         public const GLib.OptionEntry[] ENTRIES = {
             { "session", 0, 0, GLib.OptionArg.NONE, ref session,
               "Run as the MATE session: eager XWayland, trusted components, the Polo dconf profile", null },
+            { "session-manager", 0, 0, GLib.OptionArg.STRING, ref session_manager,
+              "With --session, start COMMAND as the session manager and let it run the session", "COMMAND" },
             { "debug-kill", 0, 0, GLib.OptionArg.NONE, ref debug_kill,
               "Enable Ctrl+Alt+Backspace emergency exit", null },
             { "stats", 0, 0, GLib.OptionArg.NONE, ref stats,
@@ -108,6 +111,7 @@ namespace Polo {
         private Trust trust = new Trust ();
         private SessionEnv? session_env = null;
         private SessionPhases? phases = null;
+        private SessionManagerBridge? session_bridge = null;
         private Session? session_manager = null;
         private EndSession? end_session = null;
         private Logind? logind = null;
@@ -284,7 +288,27 @@ namespace Polo {
                 return GLib.Source.CONTINUE;
             });
 
-            if (CommandLine.session) {
+            string[]? session_manager_argv = null;
+            if (CommandLine.session && CommandLine.session_manager != null) {
+                session_manager_argv = SessionManagerBridge.resolve (CommandLine.session_manager);
+            }
+            if (CommandLine.session && session_manager_argv != null) {
+                logind = new Logind ();
+                logind.lock_requested.connect (() => {
+                    if (session_lock != null) {
+                        session_lock.lock_screen.begin ();
+                    } else {
+                        logind.lock_shown ();
+                    }
+                });
+                logind.unlock_requested.connect (() => {
+                    if (session_lock != null) {
+                        session_lock.unlock_requested ();
+                    }
+                });
+                logind.start.begin ();
+            }
+            if (CommandLine.session && session_manager_argv == null) {
                 session_manager = new Session ();
                 session_manager.own_session_manager ();
                 unowned Dbus.Manager? manager = session_manager.manager;
@@ -323,6 +347,8 @@ namespace Polo {
                     });
                     manager.initialization_error.connect (on_initialization_error);
                 }
+            }
+            if (CommandLine.session) {
                 SavedSession.record_session_start ();
                 window_states = new WindowStates ();
                 window_states.load ();
@@ -388,7 +414,22 @@ namespace Polo {
                 }
             }
 
-            if (CommandLine.session) {
+            if (CommandLine.session && session_manager_argv != null) {
+                session_bridge = new SessionManagerBridge (server, spawn, desktop, trust,
+                                                           LaunchPolicy.from_settings ());
+                session_bridge.ended.connect (() => {
+                    if (window_states != null) {
+                        window_states.save (model);
+                    }
+                    quit (0);
+                });
+                try {
+                    session_bridge.start (session_manager_argv);
+                } catch (GLib.Error e) {
+                    log.warning ("cannot start the session manager %s: %s", session_manager_argv[0], e.message);
+                    quit (1);
+                }
+            } else if (CommandLine.session) {
                 if (!CommandLine.test_mode || GLib.Environment.get_variable ("POLO_TEST_AUTOSTART") == "1") {
                     phases = new SessionPhases (spawn, desktop, server.get_shell_ui (), Autostart.session_apps ());
                     phases.running.connect (SessionEnv.register_with_display_manager);
@@ -429,6 +470,15 @@ namespace Polo {
                     session_lock.lock_screen.begin ();
                 }
             }, show_error);
+            if (session_bridge != null) {
+                media_key_actions.session_action = (action) => {
+                    if (session_bridge == null || !session_bridge.handles_actions) {
+                        return false;
+                    }
+                    session_bridge.request_action (action, SessionManagerBridge.MODE_NORMAL);
+                    return true;
+                };
+            }
             media_keys = new Input.MediaKeys (media_key_actions.media_keys_settings (), media_key_actions);
             desktop.set_media_keys (media_keys);
             access_x = new Input.AccessX (server, settings_if_installed (Input.AccessX.SCHEMA),
@@ -455,6 +505,9 @@ namespace Polo {
             idle_tracker = null;
             if (phases != null) {
                 phases.stop ();
+            }
+            if (session_bridge != null) {
+                session_bridge.shutdown ();
             }
             if (end_session != null) {
                 end_session.shutdown ();

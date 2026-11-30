@@ -497,6 +497,8 @@ namespace Polo {
 
             [CCode (cname = "polo_backend_server_get_shell_ui")]
             public unowned ShellUi get_shell_ui ();
+            [CCode (cname = "polo_backend_server_get_session_manager")]
+            public unowned SessionManager get_session_manager ();
 
             public signal void outputs_changed ();
             public signal void output_added (Output output);
@@ -520,6 +522,7 @@ namespace Polo {
 
             /* Enter while the lock is abandoned. */
             public signal void lock_restart_requested ();
+            public signal void client_connected (Client client);
 
             [CCode (cname = "polo_backend_server_supports_deformation")]
             public bool supports_deformation ();
@@ -1226,6 +1229,64 @@ namespace Polo {
 
             public signal void idled ();
             public signal void resumed ();
+        }
+
+        [CCode (cname = "PoloBackendSessionManager", type_id = "polo_backend_session_manager_get_type ()")]
+        public class SessionManager : GLib.Object {
+            [CCode (cname = "polo_backend_session_manager_is_bound")]
+            public bool is_bound ();
+            [CCode (cname = "polo_backend_session_manager_send_capabilities")]
+            public void send_capabilities (uint capabilities);
+            [CCode (cname = "polo_backend_session_manager_send_ready")]
+            public void send_ready ();
+            [CCode (cname = "polo_backend_session_manager_send_x11_ready")]
+            public void send_x11_ready (string display);
+            [CCode (cname = "polo_backend_session_manager_send_x11_unavailable")]
+            public void send_x11_unavailable (uint reason);
+            [CCode (cname = "polo_backend_session_manager_send_action")]
+            public void send_action (uint action, uint mode);
+            [CCode (cname = "polo_backend_session_manager_send_ending")]
+            public void send_ending ();
+            public signal void bound (Client client);
+            public signal void unbound ();
+            public signal void component (SessionComponent component);
+            public signal void phase (uint phase);
+            public signal void end_session ();
+        }
+
+        [CCode (cname = "PoloBackendSessionComponent", type_id = "polo_backend_session_component_get_type ()")]
+        public class SessionComponent : GLib.Object {
+            [CCode (cname = "polo_backend_session_component_get_desktop_id")]
+            public unowned string? get_desktop_id ();
+            [CCode (cname = "polo_backend_session_component_get_desktop_path")]
+            public unowned string? get_desktop_path ();
+            [CCode (cname = "polo_backend_session_component_get_argv", array_length = false, array_null_terminated = true)]
+            public unowned string[] get_argv ();
+            [CCode (cname = "polo_backend_session_component_get_environment", array_length = false, array_null_terminated = true)]
+            public unowned string[] get_environment ();
+            [CCode (cname = "polo_backend_session_component_get_unset_environment", array_length = false, array_null_terminated = true)]
+            public unowned string[] get_unset_environment ();
+            [CCode (cname = "polo_backend_session_component_get_working_directory")]
+            public unowned string? get_working_directory ();
+            [CCode (cname = "polo_backend_session_component_get_flags")]
+            public uint get_flags ();
+            [CCode (cname = "polo_backend_session_component_is_alive")]
+            public bool is_alive ();
+            [CCode (cname = "polo_backend_session_component_send_started")]
+            public void send_started (uint pid, uint trust, string? reason);
+            [CCode (cname = "polo_backend_session_component_send_failed")]
+            public void send_failed (uint failure, string? message);
+            [CCode (cname = "polo_backend_session_component_send_connected")]
+            public void send_connected ();
+            [CCode (cname = "polo_backend_session_component_send_mapped")]
+            public void send_mapped ();
+            [CCode (cname = "polo_backend_session_component_send_exited")]
+            public void send_exited (int status);
+            [CCode (cname = "polo_backend_session_component_send_killed")]
+            public void send_killed (int signal);
+            public signal void start ();
+            public signal void terminate (uint signal);
+            public signal void destroyed ();
         }
 
         /* polo_shell_ui_v1 events are dropped while no client is bound. */

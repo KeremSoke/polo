@@ -1496,6 +1496,12 @@ namespace Polo.Shell {
         /* A client of pid has something on screen, for the session's phases. */
         public signal void client_mapped (int pid);
 
+        public string? x11_display { get; private set; default = null; }
+        public bool x11_supported { get; private set; default = false; }
+        public bool x11_failed { get; private set; default = false; }
+        public signal void x11_ready (string display);
+        public signal void x11_unavailable (bool lost);
+
         internal void window_ready (XdgWindow window) {
             double x, y;
             pointer_position (out x, out y);
@@ -1601,8 +1607,11 @@ namespace Polo.Shell {
         public void start_xwayland (bool eager) {
             xwm = new Xwm.Manager (server);
             xwm.set_eager (eager);
+            x11_supported = true;
             xwm.ready.connect ((name) => {
                 Logging.scope (LogDomain.POLO).info ("X display %s", name);
+                x11_display = name;
+                x11_ready (name);
             });
             ewmh = new Ewmh (model, xwm, decorations);
             xwm.bell.connect ((xwindow) => {
@@ -1618,12 +1627,18 @@ namespace Polo.Shell {
                 if (crashed) {
                     Logging.scope (LogDomain.POLO).warning ("Xwayland crashed; X clients died, the session goes on");
                 }
+                if (x11_display != null) {
+                    x11_display = null;
+                    x11_unavailable (true);
+                }
             });
             try {
                 xwm.start ();
             } catch (GLib.Error e) {
                 Logging.scope (LogDomain.POLO).warning ("no X server: %s", e.message);
                 xwm = null;
+                x11_failed = true;
+                x11_unavailable (false);
             }
         }
 #endif

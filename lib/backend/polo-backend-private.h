@@ -179,6 +179,7 @@ struct _PoloBackendServer {
 	gpointer activation_activate_data;
 	GDestroyNotify activation_activate_destroy;
 	PoloBackendShellUi *shell_ui;
+	PoloBackendSessionManager *session_manager;
 	PoloBackendWorkspaceManager *workspace_manager;
 };
 
@@ -831,6 +832,18 @@ polo_backend_xfce_workspace_removed(PoloBackendServer *server,
 void
 polo_backend_xfce_workspace_handle_gone(PoloBackendServer *server,
 					struct wl_resource *resource);
+
+/* protocols/session-manager.c */
+gboolean
+polo_backend_session_manager_global_init(PoloBackendServer *server,
+					 GError **error);
+
+void
+polo_backend_session_manager_global_fini(PoloBackendServer *server);
+
+/* client.c */
+gboolean
+polo_backend_client_take_first_contact(PoloBackendClient *client);
 
 /* protocols/polo-shell-ui.c */
 gboolean

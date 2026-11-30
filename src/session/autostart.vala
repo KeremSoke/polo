@@ -504,6 +504,27 @@ namespace Polo {
             }
         }
 
+        public string? required_component_of (AutostartApp app) {
+            var source = GLib.SettingsSchemaSource.get_default ();
+            var session = source != null ? source.lookup (SESSION_SCHEMA, true) : null;
+            var required = source != null ? source.lookup (REQUIRED_SCHEMA, true) : null;
+            if (session == null || required == null) {
+                return null;
+            }
+            var settings = new GLib.Settings.full (required, null, null);
+            foreach (unowned string component in new GLib.Settings.full (session, null, null).get_strv (
+                         "required-components-list")) {
+                if (component == "" || component == WINDOW_MANAGER || !settings.settings_schema.has_key (component)) {
+                    continue;
+                }
+                var provider = settings.get_string (component);
+                if (app.provides (component) || (provider != "" && app.id == provider + ".desktop")) {
+                    return component;
+                }
+            }
+            return null;
+        }
+
         private void add_assistive (ref GLib.List<AutostartApp> apps, string schema_id) {
             var source = GLib.SettingsSchemaSource.get_default ();
             var schema = source != null ? source.lookup (schema_id, true) : null;

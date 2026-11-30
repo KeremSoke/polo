@@ -62,6 +62,8 @@ polo_sources = files(
   'session/env.vala',
   'session/autostart.vala',
   'session/phases.vala',
+  'session/launch-policy.vala',
+  'session/session-manager-bridge.vala',
   'session/end-session.vala',
   'session/logind.vala',
   'session/saved-session.vala',

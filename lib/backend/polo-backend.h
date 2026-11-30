@@ -219,6 +219,17 @@ G_DECLARE_FINAL_TYPE(PoloBackendWorkspace, polo_backend_workspace, POLO_BACKEND,
 G_DECLARE_FINAL_TYPE(PoloBackendShellUi, polo_backend_shell_ui, POLO_BACKEND,
 		     SHELL_UI, GObject)
 
+#define POLO_BACKEND_TYPE_SESSION_MANAGER \
+	(polo_backend_session_manager_get_type())
+G_DECLARE_FINAL_TYPE(PoloBackendSessionManager, polo_backend_session_manager,
+		     POLO_BACKEND, SESSION_MANAGER, GObject)
+
+#define POLO_BACKEND_TYPE_SESSION_COMPONENT \
+	(polo_backend_session_component_get_type())
+G_DECLARE_FINAL_TYPE(PoloBackendSessionComponent,
+		     polo_backend_session_component, POLO_BACKEND,
+		     SESSION_COMPONENT, GObject)
+
 #define POLO_BACKEND_TYPE_POINTER_GRAB (polo_backend_pointer_grab_get_type())
 G_DECLARE_FINAL_TYPE(PoloBackendPointerGrab, polo_backend_pointer_grab,
 		     POLO_BACKEND, POINTER_GRAB, GObject)
@@ -1382,6 +1393,92 @@ polo_backend_workspace_set_state(PoloBackendWorkspace *workspace, guint state);
 
 void
 polo_backend_workspace_remove(PoloBackendWorkspace *workspace);
+
+/* ---- mate_session_manager_v1 -------------------------------------------- */
+
+PoloBackendSessionManager *
+polo_backend_server_get_session_manager(PoloBackendServer *server);
+
+gboolean
+polo_backend_session_manager_is_bound(PoloBackendSessionManager *manager);
+
+void
+polo_backend_session_manager_send_capabilities(
+	PoloBackendSessionManager *manager, guint capabilities);
+
+void
+polo_backend_session_manager_send_ready(PoloBackendSessionManager *manager);
+
+void
+polo_backend_session_manager_send_x11_ready(PoloBackendSessionManager *manager,
+					    const char *display);
+
+void
+polo_backend_session_manager_send_x11_unavailable(
+	PoloBackendSessionManager *manager, guint reason);
+
+void
+polo_backend_session_manager_send_action(PoloBackendSessionManager *manager,
+					 guint action, guint mode);
+
+void
+polo_backend_session_manager_send_ending(PoloBackendSessionManager *manager);
+
+const char *
+polo_backend_session_component_get_desktop_id(
+	PoloBackendSessionComponent *component);
+
+const char *
+polo_backend_session_component_get_desktop_path(
+	PoloBackendSessionComponent *component);
+
+const char *const *
+polo_backend_session_component_get_argv(PoloBackendSessionComponent *component);
+
+const char *const *
+polo_backend_session_component_get_environment(
+	PoloBackendSessionComponent *component);
+
+const char *const *
+polo_backend_session_component_get_unset_environment(
+	PoloBackendSessionComponent *component);
+
+const char *
+polo_backend_session_component_get_working_directory(
+	PoloBackendSessionComponent *component);
+
+guint
+polo_backend_session_component_get_flags(
+	PoloBackendSessionComponent *component);
+
+gboolean
+polo_backend_session_component_is_alive(PoloBackendSessionComponent *component);
+
+void
+polo_backend_session_component_send_started(
+	PoloBackendSessionComponent *component, guint pid, guint trust,
+	const char *reason);
+
+void
+polo_backend_session_component_send_failed(
+	PoloBackendSessionComponent *component, guint failure,
+	const char *message);
+
+void
+polo_backend_session_component_send_connected(
+	PoloBackendSessionComponent *component);
+
+void
+polo_backend_session_component_send_mapped(
+	PoloBackendSessionComponent *component);
+
+void
+polo_backend_session_component_send_exited(
+	PoloBackendSessionComponent *component, int status);
+
+void
+polo_backend_session_component_send_killed(
+	PoloBackendSessionComponent *component, int signal);
 
 /* ---- polo_shell_ui_v1 ---------------------------------------------------- */
 

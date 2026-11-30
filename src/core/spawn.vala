@@ -42,6 +42,13 @@ namespace Polo {
                           SpawnFlags.VERIFY_CODE in flags, SpawnFlags.ANY_PROGRAM in flags);
         }
 
+        public GLib.Subprocess launch_component (string[] argv, SpawnFlags flags, string? cwd, string[]? env,
+                                                 string[]? unset, out unowned Backend.Client? client)
+                throws GLib.Error {
+            return start (argv, SpawnFlags.TRUSTED in flags, out client, cwd, SpawnFlags.X11 in flags, env,
+                          SpawnFlags.VERIFY_CODE in flags, SpawnFlags.ANY_PROGRAM in flags, unset);
+        }
+
         /* client: the trusted socket's server end, until its destroyed signal. */
         public GLib.Subprocess launch_trusted (string[] argv, out unowned Backend.Client client)
                 throws GLib.Error {
@@ -53,7 +60,8 @@ namespace Polo {
 
         private GLib.Subprocess start (string[] argv, bool trusted, out unowned Backend.Client? client,
                                        string? cwd = null, bool x11 = false, string[]? env = null,
-                                       bool verify_code = false, bool any_program = false)
+                                       bool verify_code = false, bool any_program = false,
+                                       string[]? unset = null)
                 throws GLib.Error {
             var launcher = new GLib.SubprocessLauncher (GLib.SubprocessFlags.NONE);
             foreach (unowned string assignment in env ?? new string[0]) {
@@ -61,6 +69,9 @@ namespace Polo {
                 if (parts.length == 2) {
                     launcher.setenv (parts[0], parts[1], true);
                 }
+            }
+            foreach (unowned string name in unset ?? new string[0]) {
+                launcher.unsetenv (name);
             }
             if (x11) {
                 launcher.setenv ("GDK_BACKEND", "x11", true);

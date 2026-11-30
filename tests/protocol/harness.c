@@ -584,7 +584,7 @@ harness_start(int argc, char **argv)
 		setenv("XDG_CONFIG_HOME", h->config_dir, 1);
 		/* POLO_TEST_DEBUG=scope,scope turns on Polo's debug output. */
 		const char *debug = getenv("POLO_TEST_DEBUG");
-		char debug_arg[256], exec_arg[1024], log_arg[512];
+		char debug_arg[256], exec_arg[1024], log_arg[512], sm_arg[1024];
 		const char *scale_arg = getenv("POLO_TEST_SCALE")
 			? getenv("POLO_TEST_SCALE")
 			: "--scale=1";
@@ -592,6 +592,12 @@ harness_start(int argc, char **argv)
 		snprintf(exec_arg, sizeof exec_arg, "--exec=%s",
 			 getenv("POLO_TEST_EXEC") ? getenv("POLO_TEST_EXEC")
 						  : "");
+		/* POLO_TEST_SESSION_MANAGER=COMMAND: a session run by COMMAND.
+		 */
+		snprintf(sm_arg, sizeof sm_arg, "--session-manager=%s",
+			 getenv("POLO_TEST_SESSION_MANAGER")
+				 ? getenv("POLO_TEST_SESSION_MANAGER")
+				 : "");
 		snprintf(debug_arg, sizeof debug_arg, "--debug-scopes=%s",
 			 debug ? debug : "");
 		/* POLO_TEST_LOG=PATH: Polo's log goes to that file. */
@@ -625,6 +631,9 @@ harness_start(int argc, char **argv)
 		      getenv("POLO_TEST_KILL") ? "--debug-kill" : scale_arg,
 		      getenv("POLO_TEST_EXEC") ? exec_arg : scale_arg,
 		      getenv("POLO_TEST_LOG") ? log_arg : scale_arg,
+		      getenv("POLO_TEST_SESSION_MANAGER") ? "--session"
+							  : scale_arg,
+		      getenv("POLO_TEST_SESSION_MANAGER") ? sm_arg : scale_arg,
 		      (char *)NULL);
 		_exit(127);
 	}
