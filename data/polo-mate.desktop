@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=MATE (Polo and MATE Session)
+Comment=This session logs you into MATE using the Polo compositor and the MATE session manager
+Exec=polo-mate-wayland.sh
+TryExec=polo-mate-wayland.sh
+Icon=mate
+Type=Application
+DesktopNames=MATE
+X-GDM-SessionRegisters=true

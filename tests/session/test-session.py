@@ -320,19 +320,60 @@ def starts(polo):
 
 
 def desktop_entry():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data",
-                        "polo.desktop")
-    with open(path) as f:
-        text = f.read()
-    for line in ("Name=MATE (Polo)", "Exec=polo-wayland.sh", "TryExec=polo-wayland.sh", "DesktopNames=MATE",
-                 "X-GDM-SessionRegisters=true"):
-        check(line + "\n" in text, f"polo.desktop lacks {line}")
-    if shutil.which("desktop-file-validate"):
-        run = subprocess.run(["desktop-file-validate", path], capture_output=True, text=True)
-        # Display managers read DesktopNames, which the validator does not know.
-        errors = [line for line in run.stdout.splitlines()
-                  if "error:" in line and '"DesktopNames"' not in line]
-        check(not errors, errors)
+    for name, title, script in (("polo.desktop", "MATE (Polo)", "polo-wayland.sh"),
+                                ("polo-mate.desktop", "MATE (Polo and MATE Session)", "polo-mate-wayland.sh")):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", name)
+        with open(path) as f:
+            text = f.read()
+        for line in (f"Name={title}", f"Exec={script}", f"TryExec={script}", "DesktopNames=MATE",
+                     "X-GDM-SessionRegisters=true"):
+            check(line + "\n" in text, f"{name} lacks {line}")
+        if shutil.which("desktop-file-validate"):
+            run = subprocess.run(["desktop-file-validate", path], capture_output=True, text=True)
+            # Display managers read DesktopNames, which the validator does not know.
+            errors = [line for line in run.stdout.splitlines()
+                      if "error:" in line and '"DesktopNames"' not in line]
+            check(not errors, errors)
+
+
+def mate_wrapper():
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data",
+                          "polo-mate-wayland.sh")
+    tmp = tempfile.mkdtemp(prefix="polo-mate-wrapper-")
+    try:
+        for name, body in (("polo", 'echo "polo $*" >> "$WRAPPER_LOG"\n'),
+                           ("dbus-run-session", 'echo "bus $*" >> "$WRAPPER_LOG"\n')):
+            with open(f"{tmp}/{name}", "w") as f:
+                f.write("#!/bin/sh\n" + body)
+            os.chmod(f"{tmp}/{name}", 0o755)
+        manager_dir = tmp + "/manager"
+        os.makedirs(manager_dir)
+        with open(manager_dir + "/mate-session", "w") as f:
+            f.write("#!/bin/sh\n")
+        os.chmod(manager_dir + "/mate-session", 0o755)
+        log = tmp + "/log"
+
+        def run(path, **extra):
+            if os.path.exists(log):
+                os.unlink(log)
+            env = {"PATH": path, "WRAPPER_LOG": log, "XDG_RUNTIME_DIR": tmp, **extra}
+            subprocess.check_call(["sh", script, "--extra"], env=env, timeout=10)
+            with open(log) as f:
+                return f.read().strip()
+
+        with_manager = f"{tmp}:{manager_dir}:/usr/bin:/bin"
+        expected = f"polo --session --session-manager={manager_dir}/mate-session --extra"
+        got = run(with_manager, DBUS_SESSION_BUS_ADDRESS="unix:path=/x")
+        check(got == expected, f"the polo-mate launcher ran {got!r}")
+        got = run(with_manager)
+        check(got == "bus -- " + expected, f"the polo-mate launcher without a bus ran {got!r}")
+        if not shutil.which("mate-session", path="/usr/bin:/bin"):
+            got = run(f"{tmp}:/usr/bin:/bin", DBUS_SESSION_BUS_ADDRESS="unix:path=/x")
+            check(got == "polo --session --extra",
+                  f"without mate-session the polo-mate launcher ran {got!r}")
+        check(os.access(script, os.X_OK), "polo-mate-wayland.sh is not executable")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def wrapper(polo):
@@ -407,6 +448,7 @@ def main():
         return status
     polo = sys.argv[1]
     desktop_entry()
+    mate_wrapper()
     refused_with_no_bus(polo)
     refused_with_owner(polo)
     starts(polo)

@@ -73,6 +73,7 @@ def main():
 
         for program in (os.path.join(bindir, "polo"),
                         os.path.join(bindir, "polo-wayland.sh"),
+                        os.path.join(bindir, "polo-mate-wayland.sh"),
                         os.path.join(libexecdir, "polo-shell-ui"),
                         os.path.join(libexecdir, "polo-share-chooser")):
             check(os.access(under(program), os.X_OK), "%s is not an installed program" % program)
@@ -87,6 +88,7 @@ def main():
               "libweston is also installed in %s, where it meets the distribution's" % libdir)
 
         for path in (os.path.join(datadir, "wayland-sessions", "polo.desktop"),
+                     os.path.join(datadir, "wayland-sessions", "polo-mate.desktop"),
                      os.path.join(datadir, "glib-2.0", "schemas", "org.mate.polo.gschema.xml"),
                      os.path.join(datadir, "polo", "xdg", "xdg-desktop-portal", "mate-portals.conf"),
                      "/etc/dconf/profile/polo", "/etc/dconf/db/polo.d/00-polo",

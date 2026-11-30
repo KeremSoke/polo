@@ -5,7 +5,8 @@
 polo \- Wayland compositor for the MATE desktop
 .SH SYNOPSIS
 .B polo
-.RB [ \-\-session ]
+.RB [ \-\-session
+.RB [ \-\-session\-manager=\fICOMMAND\fR ]]
 .RI [ OPTION ...]
 .SH DESCRIPTION
 .B polo
@@ -36,6 +37,24 @@ Run as the MATE session: provide
 start the session's programs, start XWayland at once and use the Polo dconf
 profile.
 It refuses to start if another session manager is running.
+.TP
+.BI \-\-session\-manager= COMMAND
+With
+.BR \-\-session ,
+start
+.I COMMAND
+as the session manager instead of running the session itself.
+The session manager starts the session's programs through Polo with the
+.B mate_session_manager_v1
+protocol, so Polo still decides which of them are trusted.
+.I COMMAND
+must be a program owned by root, otherwise Polo runs its own session.
+The
+.B MATE (Polo and MATE Session)
+session runs
+.B polo \-\-session \-\-session\-manager=mate\-session
+through
+.BR polo\-mate\-wayland.sh .
 .TP
 .BI \-\-backend= NAME
 .BR drm ,
