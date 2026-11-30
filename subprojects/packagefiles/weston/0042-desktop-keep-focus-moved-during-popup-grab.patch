@@ -1,16 +1,18 @@
 --- a/libweston/desktop/seat.c
 +++ b/libweston/desktop/seat.c
-@@ -511,6 +511,28 @@
+@@ -511,13 +511,40 @@
  	return true;
  }
  
 +static bool
 +popup_grab_owns_focus(struct weston_desktop_seat *seat,
-+		      struct weston_surface *focus)
++		      struct weston_surface *focus,
++		      struct weston_surface *removed)
 +{
 +	struct wl_list *link;
 +
-+	if (focus == NULL || focus == seat->popup_grab.restore_focus)
++	if (focus == NULL || focus == removed ||
++	    focus == seat->popup_grab.restore_focus)
 +		return true;
 +	if (seat->popup_grab.grab_surface != NULL &&
 +	    focus == weston_desktop_surface_get_surface(seat->popup_grab.grab_surface))
@@ -27,18 +29,20 @@
 +}
 +
  static void
- weston_desktop_seat_popup_grab_end(struct weston_desktop_seat *seat)
+-weston_desktop_seat_popup_grab_end(struct weston_desktop_seat *seat)
++popup_grab_end(struct weston_desktop_seat *seat,
++	       struct weston_surface *removed)
  {
-@@ -518,6 +540,8 @@
+ 	struct weston_keyboard *keyboard = weston_seat_get_keyboard(seat->seat);
  	struct weston_pointer *pointer = weston_seat_get_pointer(seat->seat);
  	struct weston_touch *touch = weston_seat_get_touch(seat->seat);
  	struct weston_tablet_tool *tool;
 +	bool restore = keyboard == NULL ||
-+		       popup_grab_owns_focus(seat, keyboard->focus);
++		       popup_grab_owns_focus(seat, keyboard->focus, removed);
  
  	while (!wl_list_empty(&seat->popup_grab.surfaces)) {
  		struct wl_list *link = seat->popup_grab.surfaces.prev;
-@@ -533,7 +557,7 @@
+@@ -533,7 +560,7 @@
  	    keyboard->grab->interface == &weston_desktop_seat_keyboard_popup_grab_interface) {
  		weston_keyboard_end_grab(keyboard);
  
@@ -47,7 +51,7 @@
  			struct weston_desktop_surface *grab_desktop_surface;
  			struct weston_surface *grab_surface;
  
-@@ -541,7 +565,7 @@
+@@ -541,7 +568,7 @@
  			grab_surface =
  				weston_desktop_surface_get_surface(grab_desktop_surface);
  			weston_keyboard_set_focus(keyboard, grab_surface);
@@ -56,3 +60,33 @@
  			weston_keyboard_set_focus(keyboard,
  						  seat->popup_grab.restore_focus);
  		}
+@@ -571,6 +598,12 @@
+ 	}
+ }
+ 
++static void
++weston_desktop_seat_popup_grab_end(struct weston_desktop_seat *seat)
++{
++	popup_grab_end(seat, NULL);
++}
++
+ void
+ weston_desktop_seat_popup_grab_add_surface(struct weston_desktop_seat *seat,
+ 					   struct wl_list *link)
+@@ -595,12 +628,15 @@
+ weston_desktop_seat_popup_grab_remove_surface(struct weston_desktop_seat *seat,
+ 					      struct wl_list *link)
+ {
++	struct weston_surface *removed =
++		weston_desktop_surface_get_surface(weston_desktop_surface_from_grab_link(link));
++
+ 	assert(seat->popup_grab.client != NULL);
+ 
+ 	wl_list_remove(link);
+ 	wl_list_init(link);
+ 	if (wl_list_empty(&seat->popup_grab.surfaces)) {
+-		weston_desktop_seat_popup_grab_end(seat);
++		popup_grab_end(seat, removed);
+ 	} else {
+ 		struct weston_desktop_surface *desktop_surface;
+ 		struct weston_surface *surface;
