@@ -73,7 +73,6 @@ def main():
 
         for program in (os.path.join(bindir, "polo"),
                         os.path.join(bindir, "polo-wayland.sh"),
-                        os.path.join(bindir, "polo-mate-wayland.sh"),
                         os.path.join(libexecdir, "polo-shell-ui"),
                         os.path.join(libexecdir, "polo-share-chooser")):
             check(os.access(under(program), os.X_OK), "%s is not an installed program" % program)
@@ -88,7 +87,6 @@ def main():
               "libweston is also installed in %s, where it meets the distribution's" % libdir)
 
         for path in (os.path.join(datadir, "wayland-sessions", "polo.desktop"),
-                     os.path.join(datadir, "wayland-sessions", "polo-mate.desktop"),
                      os.path.join(datadir, "glib-2.0", "schemas", "org.mate.polo.gschema.xml"),
                      os.path.join(datadir, "polo", "xdg", "xdg-desktop-portal", "mate-portals.conf"),
                      "/etc/dconf/profile/polo", "/etc/dconf/db/polo.d/00-polo",
@@ -96,6 +94,17 @@ def main():
                      os.path.join(mandir, "man1", "polo.1"), os.path.join(mandir, "man7", "polo-session.7")):
             check(os.path.isfile(under(path)) and os.path.getsize(under(path)) > 0,
                   "%s is missing or empty" % path)
+        msm_session = (os.path.join(bindir, "polo-mate-wayland.sh"),
+                       os.path.join(datadir, "wayland-sessions", "polo-mate.desktop"))
+        for path in msm_session:
+            if options.get("mate-session-manager-session"):
+                check(os.path.isfile(under(path)) and os.path.getsize(under(path)) > 0,
+                      "%s is missing or empty" % path)
+            else:
+                check(not os.path.exists(under(path)),
+                      "%s is installed without mate-session-manager-session" % path)
+        if options.get("mate-session-manager-session"):
+            check(os.access(under(msm_session[0]), os.X_OK), "%s is not executable" % msm_session[0])
         check(not os.path.exists(under(datadir, "xdg-desktop-portal", "mate-portals.conf")),
               "mate-portals.conf is installed where it replaces mate-desktop's for every session")
 

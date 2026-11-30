@@ -97,7 +97,6 @@ rm -rf %{buildroot}%{_libdir}/polo/include \
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/polo.desktop || :
-desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/polo-mate.desktop || :
 
 %post
 dconf update &>/dev/null || :
@@ -110,14 +109,12 @@ dconf update &>/dev/null || :
 %doc README.md
 %{_bindir}/polo
 %{_bindir}/polo-wayland.sh
-%{_bindir}/polo-mate-wayland.sh
 %{_libexecdir}/polo-shell-ui
 %{_libexecdir}/polo-share-chooser
 %dir %{_libdir}/polo
 %{_libdir}/polo/libweston-16.so.0*
 %{_libdir}/polo/libweston-16/
 %{_datadir}/wayland-sessions/polo.desktop
-%{_datadir}/wayland-sessions/polo-mate.desktop
 %{_datadir}/glib-2.0/schemas/org.mate.polo.gschema.xml
 %{_datadir}/polo/
 %config(noreplace) %{_sysconfdir}/dconf/profile/polo

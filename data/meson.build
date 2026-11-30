@@ -1,4 +1,4 @@
-install_data('polo-wayland.sh', 'polo-mate-wayland.sh',
+install_data('polo-wayland.sh',
   install_dir: get_option('bindir'),
   install_mode: 'rwxr-xr-x')
 install_data('xdg/xdg-desktop-portal/mate-portals.conf',
@@ -13,8 +13,15 @@ foreach page : [['polo', '1'], ['polo-session', '7']]
   )
   install_man(man_page)
 endforeach
-install_data('polo.desktop', 'polo-mate.desktop',
+install_data('polo.desktop',
   install_dir: get_option('datadir') / 'wayland-sessions')
+if get_option('mate-session-manager-session')
+  install_data('polo-mate-wayland.sh',
+    install_dir: get_option('bindir'),
+    install_mode: 'rwxr-xr-x')
+  install_data('polo-mate.desktop',
+    install_dir: get_option('datadir') / 'wayland-sessions')
+endif
 # dconf reads only /etc/dconf/profile, whatever the prefix.
 install_data('dconf/profile/polo',
   install_dir: '/etc/dconf/profile')

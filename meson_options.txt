@@ -10,6 +10,8 @@ option('debug-protocol', type: 'boolean', value: false,
        description: 'Offer the weston-debug protocol to trusted clients (never in releases)')
 option('debug-kill', type: 'boolean', value: false,
        description: 'Let --debug-kill bind Ctrl+Alt+Backspace to end Polo at once (development builds, never in releases)')
+option('mate-session-manager-session', type: 'boolean', value: false,
+       description: 'Install the MATE (Polo and MATE Session) session, which needs a mate-session-manager with mate_session_manager_v1')
 option('systemd', type: 'boolean', value: true,
        description: 'systemd --user integration (polo-session.target, environment import)')
 option('xdg-desktop-portal-wlr', type: 'string', value: '',
