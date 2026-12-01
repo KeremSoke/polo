@@ -6,6 +6,38 @@ settings it reads, the session D-Bus interfaces, the Wayland protocols it
 offers, the command line and the installed files. The private libweston is not
 part of it.
 
+## 1.2.0 — 2026-11-30
+
+### Added
+- Global menus: Polo tells the panel which window is active and where its
+  menu is, through the new `mate_appmenu_manager_v1` protocol, and takes menu
+  addresses from programs with KDE's appmenu protocol.
+- mate-session-manager can run the session: `polo --session
+  --session-manager=COMMAND` starts it and lets it start the session's
+  programs through Polo with `mate_session_manager_v1`. The **MATE (Polo and
+  MATE Session)** entry runs it and is installed with
+  `-Dmate-session-manager-session=true`. It needs mate-desktop 1.29.4 and a
+  mate-session-manager newer than 1.29.0.
+
+### Changed
+- Programs installed by root that Polo starts keep their privileged
+  protocols, also after they run another program.
+- The private libweston is Weston 16.0.2.
+
+### Fixed
+- Quickly unplugging and plugging back a monitor on AMD froze every screen.
+- A different monitor plugged into the same connector got the old monitor's
+  modes, and a monitor plugged back before the old one was gone was lost.
+- Polo could abort on Intel, and draw a small window above one that should
+  cover it, when it put the window on the cursor plane.
+- Chromium and Electron windows that close while drawing come back when they
+  are shown again.
+- The window focused while a menu was open keeps the keyboard, and gets it
+  back when its last menu closes.
+- Polo could hang while setting up the volume keys once Xwayland was running.
+- Window titles and app IDs that are not valid UTF-8 are fixed before Polo
+  passes them on.
+
 ## 1.1.0 — 2026-11-26
 
 ### Added
