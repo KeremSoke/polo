@@ -22,12 +22,6 @@ Polo keeps the MATE-facing pieces together. In session mode, applications talk t
 
 Polo directly adapts MATE's existing expectations, with [libweston](https://gitlab.freedesktop.org/wayland/weston) handling the Wayland compositor foundations.
 
-### MATE with Wayfire
-
-Wayfire is an extensible, plugin-based Wayland compositor, not a MATE window manager. The existing [MATE Wayland session](https://github.com/mate-desktop/mate-wayland-session) brings the pieces together using a launcher script, Wayfire configuration, and compatibility support. 
-
-![MATE with Wayfire](docs/images/mate_wayfire_horizontal.svg)
-
 ### Session management
 
 In session mode Polo is the session manager, compatible with mate-session-manager 1.28 down to its D-Bus API. The panel, Caja, mate-power-manager, mate-screensaver, GTK apps, `mate-session-save` and `mate-session-inhibit` can talk to Polo as they did to the session manager on X11:
