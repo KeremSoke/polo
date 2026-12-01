@@ -40,7 +40,8 @@ In session mode Polo is the session manager, compatible with mate-session-manage
 - **XSMP** for legacy X11 applications using libSM
 - **mate-settings-daemon** continues running on XWayland since no wayland support; plugins that cannot work on Wayland (xrandr, keyboard, mouse, media keys, accessibility keyboard, background) are disabled only in the Polo session
 
-Polo is still under active development. The goal is to absorb the remaining Marco-style window management and X11-specific integration into a native MATE Wayland session without changing how MATE is supposed to feel.
+Polo can also leave the session to mate-session-manager itself. The **MATE (Polo and MATE Session)** entry runs `polo --session --session-manager=mate-session`. mate-session-manager keeps its own phases, autostart and restarts, and starts each component through Polo with the `mate_session_manager_v1` protocol, so Polo still decides which clients are trusted. It needs mate-desktop ≥ 1.29.4, which ships the protocol, and mate-session-manager (master or newer than 1.29.0). **Build Polo with `-Dmate-session-manager-session=true` to install this entry**. The session manager must be installed by root; otherwise Polo runs its own session.
+
 
 ## Building
 
@@ -64,17 +65,19 @@ sudo dnf install gcc gcc-c++ git meson ninja-build python3 pkgconf-pkg-config \
     grim wl-clipboard slurp
 ```
 
-### Debian 14 / Ubuntu 26.04/26.10
+### Debian 13/14 / Ubuntu 26.04/26.10
 
 ```sh
 sudo apt install gcc g++ git meson ninja-build python3 pkg-config \
     valac valadoc \
     libglib2.0-dev libgtk-3-dev libgtk-layer-shell-dev \
-    libwayland-dev wayland-protocols libxkbcommon-dev \
+    libwayland-dev wayland-protocols libxkbcommon-dev libxkbregistry-dev \
     libinput-dev libevdev-dev libseat-dev libsystemd-dev libudev-dev \
     libdrm-dev libgbm-dev libegl-dev libgles-dev libdisplay-info-dev \
     libpixman-1-dev libcairo2-dev libpango1.0-dev liblcms2-dev libpng-dev \
-    libxcb1-dev libxcb-ewmh-dev libxcb-icccm4-dev libxcb-errors-dev \
+    libxcb1-dev libxcb-composite0-dev libxcb-render0-dev libxcb-shape0-dev \
+    libxcb-xfixes0-dev libxcb-xkb-dev libxcb-randr0-dev \
+    libxcb-ewmh-dev libxcb-icccm4-dev libxcb-errors-dev \
     libxcb-cursor-dev libxcursor-dev xwayland libdconf-dev \
     libcanberra-dev libpulse-dev libsm-dev libice-dev \
     libmate-desktop-dev python3-xlib python3-yaml libjson-glib-dev \
@@ -82,7 +85,9 @@ sudo apt install gcc g++ git meson ninja-build python3 pkg-config \
     grim wl-clipboard slurp
 ```
 
-Polo needs Vala ≥ 0.56, GLib ≥ 2.80, Meson ≥ 1.4 and wayland-protocols ≥ 1.46 (the minimum Weston 16 requires).
+On Debian 13, add trixie-backports and install wayland-protocols from it (`sudo apt install -t trixie-backports wayland-protocols`); for `-Dtest-protocol`, also take libwayland-dev from it.
+
+Polo needs Vala ≥ 0.56, GLib ≥ 2.80, Meson ≥ 1.4, wayland ≥ 1.22 and wayland-protocols ≥ 1.46 (the minimums Weston 16 requires). The protocol tests (`-Dtest-protocol`) need wayland ≥ 1.24.
 
 ### Build and test
 
