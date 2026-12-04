@@ -163,6 +163,12 @@ test('media-keys-osd', executable('test-media-keys', 'test-media-keys.c', depend
   suite: 'protocol',
   timeout: 60,
 )
+test('pointer-edges', executable('test-pointer-edges', 'test-pointer-edges.c', dependencies: harness_dep),
+  args: [polo_exe],
+  env: protocol_test_env,
+  suite: 'protocol',
+  timeout: 60,
+)
 test('switcher', executable('test-switcher', 'test-switcher.c', dependencies: harness_dep),
   args: [polo_exe, fake_shell_ui],
   env: protocol_test_env,
