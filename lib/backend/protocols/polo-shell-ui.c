@@ -545,24 +545,82 @@ polo_backend_shell_ui_switcher_icon(PoloBackendShellUi *self, guint id,
 	}
 }
 
-static int
-thumbnail_fd(struct weston_surface *surface, int width, int height)
+static gboolean
+composite_surface(pixman_image_t *target, struct weston_surface *surface,
+		  double x, double y, double scale_x, double scale_y)
 {
 	g_autofree uint32_t *content = NULL;
-	pixman_image_t *source, *target;
+	pixman_image_t *source;
 	pixman_transform_t transform;
-	size_t size = (size_t)width * height * 4;
-	int content_width, content_height;
-	void *pixels;
-	int fd;
+	int content_width, content_height, dest_x, dest_y;
 
 	weston_surface_get_content_size(surface, &content_width,
 					&content_height);
+	if (content_width <= 0 || content_height <= 0 || surface->width <= 0 ||
+	    surface->height <= 0)
+		return FALSE;
 	content = g_malloc((size_t)content_width * content_height * 4);
 	if (weston_surface_copy_content(
 		    surface, content,
 		    (size_t)content_width * content_height * 4, 0, 0,
 		    content_width, content_height) < 0)
+		return FALSE;
+
+	dest_x = (int)(x * scale_x);
+	dest_y = (int)(y * scale_y);
+	source = pixman_image_create_bits(PIXMAN_a8b8g8r8, content_width,
+					  content_height, content,
+					  content_width * 4);
+	pixman_transform_init_scale(
+		&transform,
+		pixman_double_to_fixed((double)content_width /
+				       (surface->width * scale_x)),
+		pixman_double_to_fixed((double)content_height /
+				       (surface->height * scale_y)));
+	pixman_image_set_transform(source, &transform);
+	pixman_image_set_filter(source, PIXMAN_FILTER_BILINEAR, NULL, 0);
+	pixman_image_composite32(PIXMAN_OP_OVER, source, NULL, target, 0, 0, 0,
+				 0, dest_x, dest_y,
+				 (int)(surface->width * scale_x + 0.5),
+				 (int)(surface->height * scale_y + 0.5));
+	pixman_image_unref(source);
+	return TRUE;
+}
+
+static int
+composite_tree(pixman_image_t *target, struct weston_surface *surface, double x,
+	       double y, double scale_x, double scale_y)
+{
+	struct weston_subsurface *sub;
+	int drawn = 0;
+
+	if (wl_list_empty(&surface->subsurface_list))
+		return composite_surface(target, surface, x, y, scale_x,
+					 scale_y);
+
+	wl_list_for_each_reverse(sub, &surface->subsurface_list, parent_link)
+	{
+		if (sub->surface == surface)
+			drawn += composite_surface(target, surface, x, y,
+						   scale_x, scale_y);
+		else if (weston_surface_is_mapped(sub->surface))
+			drawn += composite_tree(target, sub->surface,
+						x + sub->position.offset.c.x,
+						y + sub->position.offset.c.y,
+						scale_x, scale_y);
+	}
+	return drawn;
+}
+
+static int
+thumbnail_fd(struct weston_surface *surface, int width, int height)
+{
+	pixman_image_t *target;
+	size_t size = (size_t)width * height * 4;
+	void *pixels;
+	int fd, drawn;
+
+	if (surface->width <= 0 || surface->height <= 0)
 		return -1;
 
 	fd = memfd_create("polo-thumbnail", MFD_CLOEXEC);
@@ -578,22 +636,17 @@ thumbnail_fd(struct weston_surface *surface, int width, int height)
 		return -1;
 	}
 
-	source = pixman_image_create_bits(PIXMAN_a8b8g8r8, content_width,
-					  content_height, content,
-					  content_width * 4);
 	target = pixman_image_create_bits(PIXMAN_a8r8g8b8, width, height,
 					  pixels, width * 4);
-	pixman_transform_init_scale(
-		&transform,
-		pixman_double_to_fixed((double)content_width / width),
-		pixman_double_to_fixed((double)content_height / height));
-	pixman_image_set_transform(source, &transform);
-	pixman_image_set_filter(source, PIXMAN_FILTER_BILINEAR, NULL, 0);
-	pixman_image_composite32(PIXMAN_OP_SRC, source, NULL, target, 0, 0, 0,
-				 0, 0, 0, width, height);
-	pixman_image_unref(source);
+	drawn = composite_tree(target, surface, 0, 0,
+			       (double)width / surface->width,
+			       (double)height / surface->height);
 	pixman_image_unref(target);
 	munmap(pixels, size);
+	if (drawn == 0) {
+		close(fd);
+		return -1;
+	}
 	return fd;
 }
 

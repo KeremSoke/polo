@@ -79,7 +79,15 @@ static void
 switcher_thumbnail(void *data, struct polo_shell_ui_v1 *ui, uint32_t id,
 		   int32_t fd, int32_t width, int32_t height)
 {
+	size_t size = (size_t)width * height * 4;
+	uint32_t *pixels = mmap(NULL, size, PROT_READ, MAP_SHARED, fd, 0);
+
 	record("switcher_thumbnail %u %dx%d", id, width, height);
+	if (pixels != MAP_FAILED) {
+		record("switcher_thumbnail_centre %u %08x", id,
+		       pixels[(height / 2) * width + width / 2]);
+		munmap(pixels, size);
+	}
 	close(fd);
 }
 

@@ -169,6 +169,19 @@ test('switcher', executable('test-switcher', 'test-switcher.c', dependencies: ha
   suite: 'protocol',
   timeout: 60,
 )
+switcher_subsurface_exe = executable('test-switcher-subsurface', 'test-switcher-subsurface.c', dependencies: harness_dep)
+test('switcher-subsurface', switcher_subsurface_exe,
+  args: [polo_exe, fake_shell_ui],
+  env: protocol_test_env,
+  suite: 'protocol',
+  timeout: 60,
+)
+test('switcher-subsurface-gl', switcher_subsurface_exe,
+  args: [polo_exe, fake_shell_ui, 'gl'],
+  env: protocol_test_env,
+  suite: 'protocol',
+  timeout: 60,
+)
 test('workspace-switcher', executable('test-workspace-switcher', 'test-workspace-switcher.c', dependencies: harness_dep),
   args: [polo_exe, fake_shell_ui],
   env: protocol_test_env,
