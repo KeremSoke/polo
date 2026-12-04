@@ -159,6 +159,14 @@ panel_create(struct harness *h, struct panel *p, uint32_t anchor, int width,
 }
 
 static void
+panel_destroy(struct panel *p)
+{
+	zwlr_layer_surface_v1_destroy(p->layer_surface);
+	wl_surface_destroy(p->surface);
+	wl_buffer_destroy(p->buffer);
+}
+
+static void
 settle(struct harness *h)
 {
 	for (int i = 0; i < 6; i++) {
@@ -233,6 +241,11 @@ main(int argc, char **argv)
 	CHECK(failures == 0, "%d positions at the edge are outside the panel",
 	      failures);
 	wl_pointer_release(pointer);
+	panel_destroy(&top);
+	panel_destroy(&bottom);
+	panel_destroy(&left);
+	panel_destroy(&right);
+	harness_roundtrip(h);
 	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
 	return 0;
 }

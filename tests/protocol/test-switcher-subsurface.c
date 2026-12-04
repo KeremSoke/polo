@@ -136,9 +136,13 @@ main(int argc, char **argv)
 	unlink(log_path);
 	wl_subsurface_destroy(sub);
 	wl_surface_destroy(content);
+	harness_window_destroy(other);
+	harness_window_destroy(firefox);
 	wl_buffer_destroy(red);
 	wl_buffer_destroy(clear);
+	wl_subcompositor_destroy(subcompositor);
 	wl_registry_destroy(registry);
+	harness_roundtrip(h);
 	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
 	return 0;
 }
