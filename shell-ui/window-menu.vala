@@ -331,6 +331,7 @@ namespace PoloShellUi {
             if (monitor != null) {
                 GtkLayerShell.set_monitor (host, monitor);
             }
+            GtkLayerShell.set_exclusive_zone (host, -1);
             GtkLayerShell.set_anchor (host, GtkLayerShell.Edge.TOP, true);
             GtkLayerShell.set_anchor (host, GtkLayerShell.Edge.LEFT, true);
             GtkLayerShell.set_margin (host, GtkLayerShell.Edge.TOP, y);
