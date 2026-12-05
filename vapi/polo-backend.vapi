@@ -1052,6 +1052,9 @@ namespace Polo {
             [CCode (cname = "polo_backend_pixel_buffer_get_size")]
             public void get_size (out int width, out int height, out int scale);
 
+            [CCode (cname = "polo_backend_pixel_buffer_resize")]
+            public void resize (int width, int height, int scale);
+
             /* The next frame, holding the last one committed: ARGB32
              * premultiplied, writable from any thread until commit ().
              * Empty without the internal client. */

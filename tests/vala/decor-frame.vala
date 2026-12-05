@@ -307,6 +307,54 @@ void test_scale () {
     assert (alpha_at (shadow, w2 * 2 * 4, w2, 15 * 2) == 0);
 }
 
+bool edges_ready (Polo.Decor.Frame frame) {
+    for (int i = 0; i < Polo.Decor.Frame.Edge.COUNT; i++) {
+        Polo.Marco.Rect rect;
+        var edge = frame.get_edge ((Polo.Decor.Frame.Edge) i, out rect);
+        if (edge == null || edge.get_view () == null) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void wait_edges_ready (Polo.Decor.Frame frame) {
+    var context = GLib.MainContext.default ();
+    for (int i = 0; i < 200 && !edges_ready (frame); i++) {
+        context.iteration (false);
+        GLib.Thread.usleep (5000);
+    }
+    assert (edges_ready (frame));
+}
+
+/* A new size keeps every edge on screen, so a window being resized does not
+ * lose its title bar or sides between two frames. */
+void test_resize_keeps_edges () {
+    if (!GLib.FileUtils.test ("/usr/share/themes/Menta/metacity-1", GLib.FileTest.IS_DIR)) {
+        GLib.Test.skip ("Menta is not installed");
+        return;
+    }
+    var decorations = new Polo.Decor.Decorations ();
+    assert (decorations.load_theme ("Menta"));
+    decorations.set_fonts ("Sans 10", null);
+    var normal = Polo.Marco.FrameType.NORMAL;
+    var frame = new Polo.Decor.Frame (server, decorations);
+
+    assert (frame.update (normal, FLAGS, 300, 200, "A title"));
+    wait_edges_ready (frame);
+    assert (frame.update (normal, FLAGS, 350, 200, "A title"));
+    assert (edges_ready (frame));
+    assert (frame.update (normal, FLAGS, 350, 260, "A title"));
+    assert (edges_ready (frame));
+    check_edges (frame);
+    assert (frame.update (normal, FLAGS, 350, 260, "A title", 2));
+    assert (edges_ready (frame));
+    Polo.Marco.Rect rect;
+    int width, height, scale;
+    frame.get_edge (Polo.Decor.Frame.Edge.TOP, out rect).get_size (out width, out height, out scale);
+    assert (width == rect.width * 2 && height == rect.height * 2 && scale == 2);
+}
+
 int main (string[] args) {
     GLib.Test.init (ref args);
     server = start_server ();
@@ -316,6 +364,7 @@ int main (string[] args) {
     GLib.Test.add_func ("/decor/shadow", test_shadow);
     GLib.Test.add_func ("/decor/huge-shadow", test_huge_shadow);
     GLib.Test.add_func ("/decor/scale", test_scale);
+    GLib.Test.add_func ("/decor/resize-keeps-edges", test_resize_keeps_edges);
     int status = GLib.Test.run ();
     server.stop ();
     Polo.Marco.release_fonts ();

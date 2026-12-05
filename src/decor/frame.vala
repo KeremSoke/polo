@@ -257,14 +257,9 @@ namespace Polo.Decor {
                 edges[edge] = null;
                 return;
             }
-            int width, height, buffer_scale;
             if (edges[edge] != null) {
-                edges[edge].get_size (out width, out height, out buffer_scale);
-                if (width != rect.width * scale || height != rect.height * scale || buffer_scale != scale) {
-                    edges[edge] = null;
-                }
-            }
-            if (edges[edge] == null) {
+                edges[edge].resize (rect.width * scale, rect.height * scale, scale);
+            } else {
                 edges[edge] = new Backend.PixelBuffer (server, rect.width * scale, rect.height * scale, scale);
                 edges[edge].set_accepts_input (true);
                 edges[edge].ready.connect (on_edge_ready);

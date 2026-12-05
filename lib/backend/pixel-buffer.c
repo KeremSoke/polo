@@ -93,6 +93,7 @@ struct pb_buffer {
 	struct wl_buffer *buffer;
 	void *pixels;
 	size_t size;
+	int width, height;
 	gboolean front;    /* the last frame committed, kept for the next */
 	gboolean released; /* the compositor no longer reads it */
 };
@@ -172,6 +173,8 @@ pb_buffer_new(struct polo_internal_client *ic, int width, int height)
 	int fd;
 
 	b->size = (size_t)stride * height;
+	b->width = width;
+	b->height = height;
 	fd = memfd_create("polo-pixel-buffer", MFD_CLOEXEC);
 	if (fd < 0 || ftruncate(fd, b->size) < 0) {
 		if (fd >= 0)
@@ -449,6 +452,26 @@ polo_backend_pixel_buffer_get_size(PoloBackendPixelBuffer *self, int *width,
 	*scale = self->scale;
 }
 
+void
+polo_backend_pixel_buffer_resize(PoloBackendPixelBuffer *self, int width,
+				 int height, int scale)
+{
+	g_return_if_fail(POLO_BACKEND_IS_PIXEL_BUFFER(self));
+	g_return_if_fail(width > 0 && height > 0 && scale > 0);
+	if (width == self->width && height == self->height &&
+	    scale == self->scale)
+		return;
+	if (self->back) {
+		pb_buffer_free(self->back);
+		self->back = NULL;
+	}
+	self->width = width;
+	self->height = height;
+	if (scale != self->scale && self->proxy)
+		wl_surface_set_buffer_scale(self->proxy, scale);
+	self->scale = scale;
+}
+
 /*
  * Memory for the next frame: width × height ARGB32 pixels, premultiplied,
  * native endian (cairo's CAIRO_FORMAT_ARGB32), stride width * 4, holding the
@@ -469,7 +492,9 @@ polo_backend_pixel_buffer_begin(PoloBackendPixelBuffer *self, int *length,
 		return NULL;
 	if (!self->back) {
 		self->back = pb_buffer_new(ic, self->width, self->height);
-		if (self->back && self->front)
+		if (self->back && self->front &&
+		    self->front->width == self->width &&
+		    self->front->height == self->height)
 			memcpy(self->back->pixels, self->front->pixels,
 			       self->back->size);
 	}

@@ -1193,6 +1193,11 @@ void
 polo_backend_pixel_buffer_get_size(PoloBackendPixelBuffer *buffer,
 				   int *width, int *height, int *scale);
 
+/* The next frame has this size; the last one stays shown until commit (). */
+void
+polo_backend_pixel_buffer_resize(PoloBackendPixelBuffer *buffer, int width,
+				 int height, int scale);
+
 guint8 *
 polo_backend_pixel_buffer_begin(PoloBackendPixelBuffer *buffer, int *length,
 				int *stride);
