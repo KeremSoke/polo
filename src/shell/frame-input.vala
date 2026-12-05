@@ -192,6 +192,15 @@ namespace Polo.Shell {
             update_prelit (seat, frame_owner, control_at (frame_owner, x, y));
         }
 
+        /* The pointer focus moved, as when a menu over a frame closed, so set it again. */
+        public void refocus (Backend.Seat seat, double x, double y, XdgWindow? frame_owner) {
+            if (hovered != null) {
+                redraw (hovered, Decor.FrameControl.NONE);
+                hovered = null;
+            }
+            motion (seat, x, y, frame_owner);
+        }
+
         public void forget (XdgWindow xdg) {
             if (hovered == xdg) {
                 hovered = null;

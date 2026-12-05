@@ -38,6 +38,8 @@ struct _PoloBackendSeat {
 	/* The pointer whose default grab we wrap, and what we replaced. */
 	struct weston_pointer *wrapped_pointer;
 	const struct weston_pointer_grab_interface *default_interface;
+	struct wl_listener pointer_focus_listener;
+	guint pointer_focus_source;
 
 	PoloBackendButtonFilter button_filter;
 	gpointer button_filter_data;
@@ -93,6 +95,7 @@ enum {
 	SIGNAL_NUMLOCK_CHANGED,
 	SIGNAL_MODIFIERS_CHANGED,
 	SIGNAL_KEYBOARD_FOCUS_LOST,
+	SIGNAL_POINTER_FOCUS_CHANGED,
 	SIGNAL_EDGE_MOTION,
 	N_SIGNALS,
 };
@@ -970,6 +973,31 @@ polo_backend_keysym_name(guint32 keysym)
 /* ---- Pointer --------------------------------------------------------------
  */
 
+static gboolean
+pointer_focus_idle(gpointer data)
+{
+	PoloBackendSeat *self = data;
+	struct weston_pointer *pointer = self->wrapped_pointer;
+
+	self->pointer_focus_source = 0;
+	if (pointer)
+		g_signal_emit(self, signals[SIGNAL_POINTER_FOCUS_CHANGED], 0,
+			      pointer->pos.c.x, pointer->pos.c.y,
+			      main_view_at(self->server, pointer->pos));
+	return G_SOURCE_REMOVE;
+}
+
+static void
+pointer_focus_changed(struct wl_listener *listener, void *data)
+{
+	PoloBackendSeat *self =
+		wl_container_of(listener, self, pointer_focus_listener);
+
+	if (!self->pointer_focus_source)
+		self->pointer_focus_source =
+			g_idle_add(pointer_focus_idle, self);
+}
+
 static void
 wrap_pointer(PoloBackendSeat *self)
 {
@@ -981,6 +1009,8 @@ wrap_pointer(PoloBackendSeat *self)
 	polo_backend_cursor_add_pointer(self->server, pointer);
 	polo_backend_zoom_add_pointer(self->server, pointer);
 	self->wrapped_pointer = pointer;
+	self->pointer_focus_listener.notify = pointer_focus_changed;
+	wl_signal_add(&pointer->focus_signal, &self->pointer_focus_listener);
 	polo_gestures_attach_pointer(self->gestures, pointer);
 	self->default_interface = pointer->default_grab.interface;
 	pointer->default_grab.interface = &filter_grab_interface;
@@ -999,6 +1029,10 @@ unwrap_pointer(PoloBackendSeat *self)
 	    pointer->default_grab.interface == &filter_grab_interface)
 		pointer->default_grab.interface = self->default_interface;
 	polo_gestures_attach_pointer(self->gestures, NULL);
+	wl_list_remove(&self->pointer_focus_listener.link);
+	if (self->pointer_focus_source)
+		g_source_remove(self->pointer_focus_source);
+	self->pointer_focus_source = 0;
 	self->wrapped_pointer = NULL;
 }
 
@@ -1407,6 +1441,10 @@ polo_backend_seat_class_init(PoloBackendSeatClass *klass)
 	signals[SIGNAL_KEYBOARD_FOCUS_LOST] = g_signal_new(
 		"keyboard-focus-lost", G_TYPE_FROM_CLASS(klass),
 		G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 0);
+	signals[SIGNAL_POINTER_FOCUS_CHANGED] = g_signal_new(
+		"pointer-focus-changed", G_TYPE_FROM_CLASS(klass),
+		G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 3,
+		G_TYPE_DOUBLE, G_TYPE_DOUBLE, POLO_BACKEND_TYPE_VIEW);
 }
 
 static void

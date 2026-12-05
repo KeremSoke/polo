@@ -733,6 +733,9 @@ namespace Polo {
             public signal void modifiers_changed (Modifiers modifiers);
             /* The keyboard focus went to nothing without Polo asking. */
             public signal void keyboard_focus_lost ();
+            /* The pointer focus moved, also without motion, as when a surface
+             * under it went away. */
+            public signal void pointer_focus_changed (double x, double y, View? view);
 
             [CCode (cname = "polo_backend_seat_set_keymap")]
             public bool set_keymap (string? rules, string? model, string? layout, string? variant,

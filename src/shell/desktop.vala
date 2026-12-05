@@ -298,6 +298,7 @@ namespace Polo.Shell {
                 seat.set_button_filter (null);
                 seat.set_key_filter (null);
                 seat.motion.disconnect (on_motion);
+                seat.pointer_focus_changed.disconnect (on_pointer_focus_changed);
             }
             seats.remove_range (0, seats.length);
             windows.remove_all ();
@@ -1010,6 +1011,7 @@ namespace Polo.Shell {
             seat.set_key_filter (on_key);
             seat.motion.connect (on_motion);
             seat.keyboard_focus_lost.connect (on_keyboard_focus_lost);
+            seat.pointer_focus_changed.connect (on_pointer_focus_changed);
             hot_corners.add_seat (seat);
             keyboard.add_seat (seat);
             double x, y;
@@ -1199,6 +1201,12 @@ namespace Polo.Shell {
             }
             model.pointer_entered (window_of (view), time_msec);
             frame_input.motion (seat, x, y, view != null ? frame_owner (view) : null);
+        }
+
+        private void on_pointer_focus_changed (Backend.Seat seat, double x, double y, Backend.View? view) {
+            if (!frame_input.active) {
+                frame_input.refocus (seat, x, y, view != null ? frame_owner (view) : null);
+            }
         }
 
         private void keep_pointer_on_screen () {

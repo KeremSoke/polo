@@ -294,6 +294,12 @@ if get_option('shell-ui')
     suite: 'protocol',
     timeout: 60,
   )
+  test('window-menu-cursor', executable('test-window-menu-cursor', 'test-window-menu-cursor.c', dependencies: harness_dep),
+    args: [polo_exe, shell_ui_exe],
+    env: shell_ui_gtk_env,
+    suite: 'protocol',
+    timeout: 60,
+  )
   if get_option('xwayland')
     test('xwayland', executable('test-xwayland', 'test-xwayland.c', dependencies: harness_dep),
       args: [polo_exe, x_test_client.full_path(), fake_shell_ui.full_path(), x_send.full_path(), x_clip.full_path(), x_dnd.full_path()],
