@@ -154,20 +154,37 @@ polo_fx_squeezimize_grid_size(const PoloFxSqueezimize *sq, guint *cols,
 	*rows = swapped ? 2 : GRID_ALONG;
 }
 
+/* What slides past the target's far edge is not drawn */
+static PoloFxVec2
+clip_to_box(const Frame *f, PoloFxVec2 screen)
+{
+	PoloFxVec2 s = swap(screen, f->swapped);
+
+	if (f->upward)
+		s.y = MAX(s.y, f->gy);
+	else
+		s.y = MIN(s.y, f->gy + f->gh);
+	return swap(s, f->swapped);
+}
+
 void
 polo_fx_squeezimize_fill_grid(const PoloFxSqueezimize *sq, PoloFxGrid *grid)
 {
 	float *vertex;
+	Frame f;
 
 	g_return_if_fail(sq != NULL && grid != NULL);
+	f = frame_of(sq);
 	vertex = grid->vertices;
 	for (guint row = 0; row < grid->rows; row++) {
 		double v = (double)row / (grid->rows - 1);
 
 		for (guint col = 0; col < grid->cols; col++) {
 			double u = (double)col / (grid->cols - 1);
-			PoloFxVec2 screen = polo_fx_squeezimize_point(
-				sq, (PoloFxVec2){ u, v });
+			PoloFxVec2 screen =
+				clip_to_box(&f,
+					    polo_fx_squeezimize_point(
+						    sq, (PoloFxVec2){ u, v }));
 
 			*vertex++ = (float)screen.x;
 			*vertex++ = (float)screen.y;

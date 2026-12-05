@@ -116,10 +116,54 @@ test_grid(void)
 		PoloFxVec2 p = polo_fx_squeezimize_point(
 			&sq, (PoloFxVec2){ v[2], v[3] });
 
-		g_assert_cmpfloat_with_epsilon(v[0], p.x, 1e-3);
+		g_assert_cmpfloat_with_epsilon(v[0], fmin(p.x, 700), 1e-3);
 		g_assert_cmpfloat_with_epsilon(v[1], p.y, 1e-3);
 	}
 	polo_fx_grid_free(grid);
+}
+
+/* Nothing slides past the target's far edge, into or past a panel. */
+static void
+test_grid_stops_at_target(void)
+{
+	for (int direction = 0; direction < 4; direction++) {
+		for (int step = 0; step <= 20; step++) {
+			PoloFxSqueezimize sq = towards(direction, step / 20.0);
+			guint cols, rows;
+			PoloFxGrid *grid;
+
+			polo_fx_squeezimize_grid_size(&sq, &cols, &rows);
+			grid = polo_fx_grid_new(cols, rows);
+			polo_fx_squeezimize_fill_grid(&sq, grid);
+			for (guint i = 0; i < cols * rows; i++) {
+				float *v = grid->vertices + i * 4;
+
+				switch (direction) {
+				case POLO_FX_MAGIC_LAMP_BOTTOM:
+					g_assert_cmpfloat(
+						v[1], <=,
+						sq.target.y + sq.target_size.y +
+							1e-3);
+					break;
+				case POLO_FX_MAGIC_LAMP_TOP:
+					g_assert_cmpfloat(v[1], >=,
+							  sq.target.y - 1e-3);
+					break;
+				case POLO_FX_MAGIC_LAMP_LEFT:
+					g_assert_cmpfloat(v[0], >=,
+							  sq.target.x - 1e-3);
+					break;
+				case POLO_FX_MAGIC_LAMP_RIGHT:
+					g_assert_cmpfloat(
+						v[0], <=,
+						sq.target.x + sq.target_size.x +
+							1e-3);
+					break;
+				}
+			}
+			polo_fx_grid_free(grid);
+		}
+	}
 }
 
 static void
@@ -142,6 +186,8 @@ main(int argc, char **argv)
 			test_forward_matches_shader);
 	g_test_add_func("/squeezimize/squeezed", test_squeezed);
 	g_test_add_func("/squeezimize/grid", test_grid);
+	g_test_add_func("/squeezimize/grid-stops-at-target",
+			test_grid_stops_at_target);
 	g_test_add_func("/squeezimize/advance", test_advance);
 	return g_test_run();
 }
