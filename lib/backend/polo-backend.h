@@ -1198,6 +1198,12 @@ void
 polo_backend_pixel_buffer_resize(PoloBackendPixelBuffer *buffer, int width,
 				 int height, int scale);
 
+/* The view moves once the last frame committed is shown, so a frame drawn for
+ * the new position is never shown at the old one, nor the old at the new. */
+void
+polo_backend_pixel_buffer_set_position(PoloBackendPixelBuffer *buffer,
+				       double x, double y);
+
 guint8 *
 polo_backend_pixel_buffer_begin(PoloBackendPixelBuffer *buffer, int *length,
 				int *stride);

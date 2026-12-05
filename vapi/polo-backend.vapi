@@ -1058,6 +1058,10 @@ namespace Polo {
             [CCode (cname = "polo_backend_pixel_buffer_resize")]
             public void resize (int width, int height, int scale);
 
+            /* Moves the view once the last frame committed is shown. */
+            [CCode (cname = "polo_backend_pixel_buffer_set_position")]
+            public void set_position (double x, double y);
+
             /* The next frame, holding the last one committed: ARGB32
              * premultiplied, writable from any thread until commit ().
              * Empty without the internal client. */

@@ -121,6 +121,8 @@ struct _PoloBackendPixelBuffer {
 	struct pb_buffer *back;
 	struct pb_buffer *front;
 	gboolean have_listeners;
+	gboolean move_pending;
+	double move_x, move_y;
 };
 
 G_DEFINE_FINAL_TYPE(PoloBackendPixelBuffer, polo_backend_pixel_buffer,
@@ -216,12 +218,31 @@ pixel_buffer_surface_destroyed(struct wl_listener *listener, void *data)
 	self->surface = NULL;
 }
 
+static gboolean
+front_shown(PoloBackendPixelBuffer *self)
+{
+	struct weston_buffer *shown;
+
+	if (!self->surface || !self->front)
+		return TRUE;
+	shown = self->surface->buffer_ref.buffer;
+	return shown && shown->resource &&
+		wl_resource_get_id(shown->resource) ==
+		wl_proxy_get_id((struct wl_proxy *)self->front->buffer);
+}
+
 /* A role-less surface: map it once it has content. */
 static void
 pixel_buffer_committed(struct wl_listener *listener, void *data)
 {
 	PoloBackendPixelBuffer *self =
 		wl_container_of(listener, self, committed);
+
+	if (self->move_pending && self->view_handle && front_shown(self)) {
+		self->move_pending = !front_shown(self);
+		polo_backend_view_set_position(self->view_handle, self->move_x,
+					       self->move_y);
+	}
 
 	if (self->surface->buffer_ref.buffer &&
 	    !weston_surface_is_mapped(self->surface)) {
@@ -470,6 +491,20 @@ polo_backend_pixel_buffer_resize(PoloBackendPixelBuffer *self, int width,
 	if (scale != self->scale && self->proxy)
 		wl_surface_set_buffer_scale(self->proxy, scale);
 	self->scale = scale;
+}
+
+void
+polo_backend_pixel_buffer_set_position(PoloBackendPixelBuffer *self, double x,
+				       double y)
+{
+	g_return_if_fail(POLO_BACKEND_IS_PIXEL_BUFFER(self));
+	if (!self->view_handle)
+		return;
+	self->move_x = x;
+	self->move_y = y;
+	self->move_pending = !front_shown(self);
+	if (!self->move_pending)
+		polo_backend_view_set_position(self->view_handle, x, y);
 }
 
 /*

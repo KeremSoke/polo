@@ -70,14 +70,9 @@ namespace Polo.Decor {
                 pieces[piece] = null;
                 return;
             }
-            int width, height, buffer_scale;
             if (pieces[piece] != null) {
-                pieces[piece].get_size (out width, out height, out buffer_scale);
-                if (width != rect.width * scale || height != rect.height * scale || buffer_scale != scale) {
-                    pieces[piece] = null;
-                }
-            }
-            if (pieces[piece] == null) {
+                pieces[piece].resize (rect.width * scale, rect.height * scale, scale);
+            } else {
                 pieces[piece] = new Backend.PixelBuffer (server, rect.width * scale, rect.height * scale, scale);
                 pieces[piece].ready.connect (on_piece_ready);
             }

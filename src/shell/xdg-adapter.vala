@@ -365,9 +365,8 @@ namespace Polo.Shell {
                 Marco.Rect rect;
                 unowned Backend.PixelBuffer? edge = decor.get_edge ((Decor.Frame.Edge) i, out rect);
                 edges[i] = edge;
-                unowned Backend.View? view = edge != null ? edge.get_view () : null;
-                if (view != null) {
-                    view.set_position (x + rect.x, y + rect.y);
+                if (edge != null) {
+                    edge.set_position (x + rect.x, y + rect.y);
                 }
             }
             toplevel.set_frame (edges[Decor.Frame.Edge.TOP], edges[Decor.Frame.Edge.BOTTOM],
@@ -380,9 +379,8 @@ namespace Polo.Shell {
             for (int i = 0; i < Marco.ShadowPiece.COUNT; i++) {
                 Marco.Rect rect;
                 unowned Backend.PixelBuffer? piece = shadow.get_piece ((Marco.ShadowPiece) i, out rect);
-                unowned Backend.View? view = piece != null ? piece.get_view () : null;
-                if (view != null) {
-                    view.set_position (x + shadow.x + rect.x, y + shadow.y + rect.y);
+                if (piece != null) {
+                    piece.set_position (x + shadow.x + rect.x, y + shadow.y + rect.y);
                 }
             }
         }

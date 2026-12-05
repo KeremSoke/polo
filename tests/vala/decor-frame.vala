@@ -355,6 +355,51 @@ void test_resize_keeps_edges () {
     assert (width == rect.width * 2 && height == rect.height * 2 && scale == 2);
 }
 
+/* Resizing from the left moves the title bar and widens it: the old, narrower
+ * buffer must not be shown at the new position, or its buttons jump. */
+void test_resize_moves_with_buffer () {
+    if (!GLib.FileUtils.test ("/usr/share/themes/Menta/metacity-1", GLib.FileTest.IS_DIR)) {
+        GLib.Test.skip ("Menta is not installed");
+        return;
+    }
+    var decorations = new Polo.Decor.Decorations ();
+    assert (decorations.load_theme ("Menta"));
+    decorations.set_fonts ("Sans 10", null);
+    var normal = Polo.Marco.FrameType.NORMAL;
+    var frame = new Polo.Decor.Frame (server, decorations);
+
+    assert (frame.update (normal, FLAGS, 300, 200, "A title"));
+    wait_edges_ready (frame);
+    Polo.Marco.Rect rect;
+    var top = frame.get_edge (Polo.Decor.Frame.Edge.TOP, out rect);
+    unowned Polo.Backend.View view = top.get_view ();
+    top.set_position (100, 100);
+    int old_width, height;
+    view.get_size (out old_width, out height);
+    double x, y;
+    view.get_position (out x, out y);
+    assert (x == 100 && y == 100);
+
+    assert (frame.update (normal, FLAGS, 350, 200, "A title"));
+    top.set_position (50, 100);
+    var context = GLib.MainContext.default ();
+    int width = old_width;
+    for (int i = 0; i < 200 && width == old_width; i++) {
+        view.get_size (out width, out height);
+        view.get_position (out x, out y);
+        assert (width == old_width ? x == 100 : x == 50);
+        context.iteration (false);
+        GLib.Thread.usleep (5000);
+    }
+    view.get_size (out width, out height);
+    view.get_position (out x, out y);
+    assert (width == old_width + 50 && x == 50);
+
+    top.set_position (60, 100);
+    view.get_position (out x, out y);
+    assert (x == 60);
+}
+
 int main (string[] args) {
     GLib.Test.init (ref args);
     server = start_server ();
@@ -365,6 +410,7 @@ int main (string[] args) {
     GLib.Test.add_func ("/decor/huge-shadow", test_huge_shadow);
     GLib.Test.add_func ("/decor/scale", test_scale);
     GLib.Test.add_func ("/decor/resize-keeps-edges", test_resize_keeps_edges);
+    GLib.Test.add_func ("/decor/resize-moves-with-buffer", test_resize_moves_with_buffer);
     int status = GLib.Test.run ();
     server.stop ();
     Polo.Marco.release_fonts ();
