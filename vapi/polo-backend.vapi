@@ -937,7 +937,7 @@ namespace Polo {
             /* edges is an Edges mask. */
             public signal void request_resize (Seat seat, uint serial, uint edges);
             public signal void request_maximize (bool maximized);
-            public signal void request_fullscreen (bool fullscreen);
+            public signal void request_fullscreen (bool fullscreen, Output? output);
             public signal void request_minimize ();
             public signal void parent_changed (Toplevel? parent);
 

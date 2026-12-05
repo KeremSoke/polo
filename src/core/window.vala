@@ -138,6 +138,9 @@ namespace Polo {
         public bool maximize_horizontally_after_placement = false;
         public bool maximize_vertically_after_placement = false;
         public bool fullscreen_after_placement = false;
+        /* The output the client asked to be fullscreen on before it was placed. */
+        public bool fullscreen_on_output = false;
+        public Marco.Rect fullscreen_output;
         public bool minimize_after_placement = false;
         /* WM_HINTS initial state: mapped minimized (window->initially_iconic). */
         public bool initially_iconic = false;

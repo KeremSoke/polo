@@ -754,7 +754,17 @@ namespace Polo.Shell {
             desktop.model.request_state (window, WindowState.MAXIMIZED, maximized);
         }
 
-        private void on_request_fullscreen (bool fullscreen) {
+        private void on_request_fullscreen (bool fullscreen, Backend.Output? output) {
+            window.fullscreen_on_output = false;
+            if (fullscreen && output != null) {
+                var destination = desktop.policy_output (output);
+                if (destination != null && window.placed) {
+                    desktop.model.move_to_output (window, destination);
+                } else if (destination != null) {
+                    window.fullscreen_on_output = true;
+                    window.fullscreen_output = destination.rect;
+                }
+            }
             desktop.model.request_state (window, WindowState.FULLSCREEN, fullscreen);
         }
 

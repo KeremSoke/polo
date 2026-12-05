@@ -943,7 +943,8 @@ typedef enum {
 /*
  * Signals: "committed", "request-move" (PoloBackendSeat*, guint serial),
  * "request-resize" (PoloBackendSeat*, guint serial, PoloBackendEdges),
- * "request-maximize" (gboolean), "request-fullscreen" (gboolean),
+ * "request-maximize" (gboolean), "request-fullscreen" (gboolean,
+ * PoloBackendOutput or NULL),
  * "request-minimize", "modal-hint-changed" (gboolean, xdg_dialog_v1),
  * "parent-changed" (PoloBackendToplevel* or NULL,
  * from xdg_toplevel.set_parent),

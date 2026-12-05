@@ -269,7 +269,10 @@ surface_fullscreen_requested(struct weston_desktop_surface *desktop_surface,
 
 	if (self)
 		g_signal_emit(self, signals[SIGNAL_REQUEST_FULLSCREEN], 0,
-			      fullscreen);
+			      fullscreen,
+			      output ? polo_backend_server_lookup_output(
+					       self->server, output)
+				     : NULL);
 }
 
 static void
@@ -919,9 +922,9 @@ polo_backend_toplevel_class_init(PoloBackendToplevelClass *klass)
 	signals[SIGNAL_REQUEST_MAXIMIZE] =
 		g_signal_new("request-maximize", type, G_SIGNAL_RUN_LAST, 0,
 			     NULL, NULL, NULL, G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
-	signals[SIGNAL_REQUEST_FULLSCREEN] =
-		g_signal_new("request-fullscreen", type, G_SIGNAL_RUN_LAST, 0,
-			     NULL, NULL, NULL, G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
+	signals[SIGNAL_REQUEST_FULLSCREEN] = g_signal_new(
+		"request-fullscreen", type, G_SIGNAL_RUN_LAST, 0, NULL, NULL,
+		NULL, G_TYPE_NONE, 2, G_TYPE_BOOLEAN, POLO_BACKEND_TYPE_OUTPUT);
 	signals[SIGNAL_REQUEST_MINIMIZE] =
 		g_signal_new("request-minimize", type, G_SIGNAL_RUN_LAST, 0,
 			     NULL, NULL, NULL, G_TYPE_NONE, 0);

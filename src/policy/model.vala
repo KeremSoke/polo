@@ -908,6 +908,12 @@ namespace Polo.Policy {
                 if (window.maximize_horizontally_after_placement ||
                     window.maximize_vertically_after_placement ||
                     window.fullscreen_after_placement) {
+                    if (window.fullscreen_after_placement && window.fullscreen_on_output) {
+                        var target = window.fullscreen_output;
+                        current.x = target.x + (target.width - current.width) / 2;
+                        current.y = target.y + (target.height - current.height) / 2;
+                    }
+                    window.fullscreen_on_output = false;
                     var output = outputs[Placement.xinerama_for_rect (outputs, current)];
                     var area = work_area_for (output, window.workspace);
                     if (current.width >= area.width) {
