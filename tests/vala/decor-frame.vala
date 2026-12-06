@@ -400,6 +400,51 @@ void test_resize_moves_with_buffer () {
     assert (x == 60);
 }
 
+bool pieces_ready (Polo.Decor.Shadow shadow) {
+    for (int i = 0; i < Polo.Marco.ShadowPiece.COUNT; i++) {
+        Polo.Marco.Rect rect;
+        var piece = shadow.get_piece ((Polo.Marco.ShadowPiece) i, out rect);
+        if (rect.width > 0 && rect.height > 0 && (piece == null || piece.get_view () == null)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* A new size keeps every shadow piece on screen, so the shadow of a window
+ * being resized does not blink. */
+void test_shadow_resize_keeps_pieces () {
+    if (!GLib.FileUtils.test ("/usr/share/themes/Menta/metacity-1", GLib.FileTest.IS_DIR)) {
+        GLib.Test.skip ("Menta is not installed");
+        return;
+    }
+    var decorations = new Polo.Decor.Decorations ();
+    assert (decorations.load_theme ("Menta"));
+    decorations.set_fonts ("Sans 10", null);
+    var normal = Polo.Marco.FrameType.NORMAL;
+    var frame = new Polo.Decor.Frame (server, decorations);
+    var shadow = new Polo.Decor.Shadow (server);
+    var large = Polo.Marco.ShadowType.LARGE;
+
+    assert (frame.update (normal, FLAGS, 300, 200, "A title"));
+    assert (shadow.update (large, frame.geometry, FLAGS, 0));
+    var context = GLib.MainContext.default ();
+    for (int i = 0; i < 200 && !pieces_ready (shadow); i++) {
+        context.iteration (false);
+        GLib.Thread.usleep (5000);
+    }
+    assert (pieces_ready (shadow));
+
+    assert (frame.update (normal, FLAGS, 350, 200, "A title"));
+    assert (shadow.update (large, frame.geometry, FLAGS, 0));
+    assert (pieces_ready (shadow));
+    assert (frame.update (normal, FLAGS, 350, 260, "A title"));
+    assert (shadow.update (large, frame.geometry, FLAGS, 0));
+    assert (pieces_ready (shadow));
+    assert (shadow.update (large, frame.geometry, FLAGS, 0, 2));
+    assert (pieces_ready (shadow));
+}
+
 int main (string[] args) {
     GLib.Test.init (ref args);
     server = start_server ();
@@ -411,6 +456,7 @@ int main (string[] args) {
     GLib.Test.add_func ("/decor/scale", test_scale);
     GLib.Test.add_func ("/decor/resize-keeps-edges", test_resize_keeps_edges);
     GLib.Test.add_func ("/decor/resize-moves-with-buffer", test_resize_moves_with_buffer);
+    GLib.Test.add_func ("/decor/shadow-resize-keeps-pieces", test_shadow_resize_keeps_pieces);
     int status = GLib.Test.run ();
     server.stop ();
     Polo.Marco.release_fonts ();
