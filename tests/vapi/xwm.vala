@@ -55,7 +55,7 @@ int main (string[] args) {
             GLib.error ("no runtime directory: %s", e.message);
         }
     }
-    assert (Polo.Xwm.vendored_from () == "Weston 16.0.1 xwayland/");
+    assert (Polo.Xwm.vendored_from () == "Weston 16.0.2 xwayland/");
     if (GLib.Environment.find_program_in_path ("Xwayland") == null) {
         return SKIP;
     }

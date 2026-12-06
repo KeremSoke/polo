@@ -30,7 +30,7 @@
 const char *
 polo_xwm_vendored_from(void)
 {
-	return "Weston 16.0.1 xwayland/";
+	return "Weston 16.0.2 xwayland/";
 }
 
 /* ---- PoloXWindow --------------------------------------------------------- */

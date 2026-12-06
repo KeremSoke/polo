@@ -7,9 +7,6 @@
 
 [CCode (cheader_filename = "polo-fx.h")]
 namespace Polo.Fx {
-    [CCode (cname = "polo_fx_source")]
-    public unowned string source ();
-
     [CCode (cname = "POLO_FX_GRID_MAX_VERTICES")]
     public const uint GRID_MAX_VERTICES;
 

@@ -6,8 +6,6 @@
  */
 
 int main () {
-    assert (Polo.Fx.source () == "picom wobbly branch");
-
     var lamp = Polo.Fx.MagicLamp () {
         direction = Polo.Fx.MagicLampDirection.BOTTOM,
         origin = Polo.Fx.Vec2 () { x = 100, y = 200 },

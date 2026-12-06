@@ -938,7 +938,6 @@ namespace Polo {
             stdout.printf ("polo %s\n", Config.VERSION);
             stdout.printf ("libweston %s (private)\n", Backend.libweston_version ());
             stdout.printf ("Marco reference %s\n", Marco.reference_version ());
-            stdout.printf ("effects from %s\n", Fx.source ());
 #if POLO_HAVE_XWAYLAND
             stdout.printf ("XWM from %s\n", Xwm.vendored_from ());
 #endif

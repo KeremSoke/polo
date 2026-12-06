@@ -16,9 +16,6 @@
 
 G_BEGIN_DECLS
 
-const char *
-polo_fx_source(void);
-
 #define POLO_FX_GRID_MAX_VERTICES 65535
 #define POLO_FX_WOBBLY_MARGIN 100
 
