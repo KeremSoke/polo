@@ -133,7 +133,7 @@ cursor_focus(struct wl_listener *listener, void *data)
 	struct weston_pointer *pointer = cp->pointer;
 
 	if (!pointer->focus && pointer->sprite &&
-	    pointer->grab == &pointer->default_grab)
+	    !polo_backend_pointer_grab_is_own(pointer->grab))
 		weston_pointer_set_sprite(pointer, NULL, 0, 0, NULL);
 	update_pointer(cp);
 }

@@ -5,7 +5,9 @@
  * argv[2]: polo-shell-ui. The window menu opened by a right press on a title
  * bar comes up under the pointer; held past GTK's click time and released,
  * it closes, and the pointer is on the title bar again: its cursor is drawn,
- * where it is and after moving along the title bar.
+ * where it is and after moving along the title bar. A menu opened with
+ * Alt+Space while the pointer is on a resize border takes the pointer, so the
+ * resize cursor goes.
  */
 #include <linux/input-event-codes.h>
 #include <stdlib.h>
@@ -13,7 +15,7 @@
 
 #include "harness.h"
 
-#define AROUND 24
+#define AROUND 48
 
 static void
 wait_ms(struct harness *h, int ms)
@@ -38,7 +40,9 @@ around(struct harness *h, int x, int y)
 	for (int j = 0; j < AROUND; j++)
 		for (int i = 0; i < AROUND; i++)
 			patch[j * AROUND + i] =
-				screen[(y + j) * width + x + i] & 0xffffff;
+				screen[(y - AROUND / 2 + j) * width + x -
+				       AROUND / 2 + i] &
+				0xffffff;
 	free(screen);
 	return patch;
 }
@@ -50,6 +54,18 @@ differing(const uint32_t *a, const uint32_t *b)
 
 	for (int i = 0; i < AROUND * AROUND; i++)
 		n += a[i] != b[i];
+	return n;
+}
+
+/* Pixels that differ in columns [from, to) of the patches. */
+static int
+differing_columns(const uint32_t *a, const uint32_t *b, int from, int to)
+{
+	int n = 0;
+
+	for (int j = 0; j < AROUND; j++)
+		for (int i = from; i < to; i++)
+			n += a[j * AROUND + i] != b[j * AROUND + i];
 	return n;
 }
 
@@ -117,6 +133,42 @@ main(int argc, char **argv)
 	free(cursor);
 	free(after);
 	free(moved);
+	harness_window_destroy(w);
+
+	w = harness_window_create_decorated(h, 400, 600, "border");
+	wait_ms(h, 300);
+	info = harness_window_info(w);
+	int bx = info->x - 1, by = info->y + 520;
+
+	harness_move_pointer(h, 5, 5);
+	wait_ms(h, 200);
+	uint32_t *bare = around(h, bx, by);
+
+	harness_move_pointer(h, bx, by);
+	wait_ms(h, 300);
+	uint32_t *resize = around(h, bx, by);
+
+	CHECK(differing(bare, resize) > 0, "no cursor on the border");
+	harness_key(h, KEY_LEFTALT, true);
+	harness_key(h, KEY_SPACE, true);
+	harness_key(h, KEY_SPACE, false);
+	harness_key(h, KEY_LEFTALT, false);
+	wait_ms(h, 700);
+	uint32_t *menu = around(h, bx, by);
+
+	CHECK(differing_columns(bare, resize, 0, AROUND / 2 - 2) > 0,
+	      "the resize cursor does not reach left of the pointer");
+	CHECK(differing_columns(menu, bare, AROUND / 2, AROUND) > 0,
+	      "with the menu open no cursor is drawn");
+	CHECK(differing_columns(menu, bare, 0, AROUND / 2 - 2) == 0,
+	      "with the menu open the resize cursor is still drawn under the "
+	      "arrow");
+	harness_key(h, KEY_ESC, true);
+	harness_key(h, KEY_ESC, false);
+	wait_ms(h, 300);
+	free(bare);
+	free(resize);
+	free(menu);
 	harness_window_destroy(w);
 	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
 	return 0;

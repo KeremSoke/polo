@@ -316,6 +316,10 @@ polo_backend_client_destroy(PoloBackendClient *client);
 PoloBackendPointerGrab *
 polo_backend_pointer_grab_start(struct weston_pointer *pointer);
 
+/* Whether grab is one Polo started, which keeps the cursor it set. */
+gboolean
+polo_backend_pointer_grab_is_own(const struct weston_pointer_grab *grab);
+
 /* test-protocol.c */
 gboolean
 polo_backend_test_protocol_init(PoloBackendServer *server, GError **error);

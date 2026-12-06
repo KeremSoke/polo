@@ -179,6 +179,12 @@ polo_backend_pointer_grab_start(struct weston_pointer *pointer)
 	return self;
 }
 
+gboolean
+polo_backend_pointer_grab_is_own(const struct weston_pointer_grab *grab)
+{
+	return grab && grab->interface == &grab_interface;
+}
+
 void
 polo_backend_pointer_grab_end(PoloBackendPointerGrab *grab)
 {
