@@ -989,6 +989,14 @@ window_create(struct harness *h, int width, int height, const char *title,
 		harness_roundtrip(h);
 	CHECK(w->configured, "%s: no initial configure", title);
 
+	if (h->before_map) {
+		void (*before_map)(struct harness *, struct wl_surface *,
+				   void *) = h->before_map;
+
+		h->before_map = NULL;
+		before_map(h, w->surface, h->before_map_data);
+	}
+
 	/* Ignore the compositor's suggested size: use ours, like a dialog. */
 	w->pending_width = w->pending_height = 0;
 	window_attach(w, width, height);

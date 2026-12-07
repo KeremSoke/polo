@@ -172,6 +172,8 @@ check_input(struct activation_token *token, struct wl_client *client,
 {
 	struct weston_pointer *pointer;
 	struct weston_keyboard *keyboard;
+	uint32_t press_serial;
+	guint32 press_time;
 
 	if (!token->seat)
 		return;
@@ -188,6 +190,15 @@ check_input(struct activation_token *token, struct wl_client *client,
 		request->input_valid = TRUE;
 		request->input_time_msec =
 			timespec_to_msec(&pointer->grab_time);
+	}
+	if (polo_backend_client_get_press(
+		    polo_backend_server_get_client(token->server, client),
+		    &press_serial, &press_time) &&
+	    serial_not_older(token->serial, press_serial)) {
+		if (!request->input_valid ||
+		    press_time > request->input_time_msec)
+			request->input_time_msec = press_time;
+		request->input_valid = TRUE;
 	}
 	if (keyboard && request->surface_focused &&
 	    serial_not_older(token->serial, keyboard->grab_serial)) {

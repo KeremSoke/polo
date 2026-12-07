@@ -114,6 +114,11 @@ struct harness {
 	struct wl_surface *pointer_focus;
 	uint32_t pointer_enter_serial;
 	uint32_t last_button_serial;
+	/* Called once with the next window's surface, after its initial
+	 * configure and before its first buffer. */
+	void (*before_map)(struct harness *h, struct wl_surface *surface,
+			   void *data);
+	void *before_map_data;
 	int button_presses;
 	int button_releases;
 	int motions;

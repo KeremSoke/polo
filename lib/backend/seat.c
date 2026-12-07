@@ -294,6 +294,17 @@ filter_grab_button(struct weston_pointer_grab *grab,
 	}
 
 	self->default_interface->button(grab, event);
+	if (event->button_state == WL_POINTER_BUTTON_STATE_PRESSED &&
+	    pointer->focus && pointer->focus->surface->resource &&
+	    weston_pointer_has_focus_resource(pointer))
+		polo_backend_client_note_press(
+			polo_backend_server_get_client(
+				self->server,
+				wl_resource_get_client(
+					pointer->focus->surface->resource)),
+			wl_display_get_serial(self->server->display),
+			(guint32)(event->base.ts.tv_sec * 1000 +
+				  event->base.ts.tv_nsec / 1000000));
 }
 
 static void

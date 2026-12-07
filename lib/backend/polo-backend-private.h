@@ -849,6 +849,15 @@ polo_backend_session_manager_global_fini(PoloBackendServer *server);
 gboolean
 polo_backend_client_take_first_contact(PoloBackendClient *client);
 
+/* The latest button press delivered to the client. */
+void
+polo_backend_client_note_press(PoloBackendClient *client, uint32_t serial,
+			       guint32 time_msec);
+
+gboolean
+polo_backend_client_get_press(PoloBackendClient *client, uint32_t *serial,
+			      guint32 *time_msec);
+
 /* protocols/polo-shell-ui.c */
 gboolean
 polo_backend_shell_ui_global_init(PoloBackendServer *server, GError **error);

@@ -36,6 +36,9 @@ struct _PoloBackendClient {
 	gboolean verify_code;
 	gboolean any_program;
 	gboolean contacted;
+	gboolean pressed;
+	uint32_t press_serial;
+	guint32 press_time_msec;
 	gboolean trusted;
 	gboolean xserver;
 	char *sandbox_engine;
@@ -332,6 +335,26 @@ polo_backend_client_take_first_contact(PoloBackendClient *client)
 		return FALSE;
 	client->contacted = TRUE;
 	return TRUE;
+}
+
+void
+polo_backend_client_note_press(PoloBackendClient *client, uint32_t serial,
+			       guint32 time_msec)
+{
+	g_return_if_fail(POLO_BACKEND_IS_CLIENT(client));
+	client->pressed = TRUE;
+	client->press_serial = serial;
+	client->press_time_msec = time_msec;
+}
+
+gboolean
+polo_backend_client_get_press(PoloBackendClient *client, uint32_t *serial,
+			      guint32 *time_msec)
+{
+	g_return_val_if_fail(POLO_BACKEND_IS_CLIENT(client), FALSE);
+	*serial = client->press_serial;
+	*time_msec = client->press_time_msec;
+	return client->pressed;
 }
 
 gboolean

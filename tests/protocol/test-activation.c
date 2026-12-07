@@ -4,12 +4,18 @@
  *
  * xdg_activation_v1 against headless Polo: a token minted with the serial
  * of a click raises and focuses another window; one minted without input
- * only marks the window as demanding attention; a token works once.
+ * only marks the window as demanding attention; a token works once. A new
+ * window activated with the serial of a click on a, after a key press and
+ * with the pointer gone from a, takes the focus: the token has the click's
+ * time.
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include <linux/input.h>
 
 #include "harness.h"
 #include "xdg-activation-v1-client-protocol.h"
@@ -55,6 +61,12 @@ static const struct xdg_activation_token_v1_listener token_listener = {
 	token_done,
 };
 
+static void
+activate_before_map(struct harness *h, struct wl_surface *surface, void *data)
+{
+	xdg_activation_v1_activate(activation, data, surface);
+}
+
 static char *
 get_token(struct harness *h, bool with_serial, struct wl_surface *surface)
 {
@@ -80,7 +92,7 @@ int
 main(int argc, char **argv)
 {
 	struct harness *h = harness_start(argc, argv);
-	struct harness_window *a, *b;
+	struct harness_window *a, *b, *c;
 	struct wl_registry *registry;
 	const struct harness_window_info *ia;
 	char *token;
@@ -124,6 +136,22 @@ main(int argc, char **argv)
 	harness_wait_repaint(h);
 	CHECK(h->keyboard_focus == a->surface, "a used token worked twice");
 	free(token);
+
+	harness_key(h, KEY_A, true);
+	harness_key(h, KEY_A, false);
+	usleep(20000);
+	harness_click(h, ia->x + 5, ia->y + 5);
+	harness_move_pointer(h, 1015, 760);
+	CHECK(h->pointer_focus == NULL, "the pointer is still on a window");
+	token = get_token(h, true, a->surface);
+	h->before_map = activate_before_map;
+	h->before_map_data = token;
+	c = harness_window_create(h, 200, 150, "c");
+	CHECK(h->keyboard_focus == c->surface,
+	      "a window activated with a's click after the pointer left a did "
+	      "not take focus");
+	free(token);
+	harness_window_destroy(c);
 
 	xdg_activation_v1_destroy(activation);
 	wl_registry_destroy(registry);
