@@ -12,7 +12,9 @@
 
 #ifdef POLO_HAVE_TEST_PROTOCOL
 
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include <wayland-server-core.h>
 #include <malloc.h>
@@ -33,6 +35,17 @@ first_seat(PoloBackendServer *server)
 	if (!seats->next || wl_list_empty(seats))
 		return NULL;
 	return wl_container_of(seats->next, seat, link);
+}
+
+static void
+input_time(struct timespec *time)
+{
+	const char *clock = getenv("POLO_TEST_INPUT_CLOCK");
+
+	if (clock && strcmp(clock, "monotonic") == 0)
+		clock_gettime(CLOCK_MONOTONIC, time);
+	else
+		weston_compositor_get_time(time);
 }
 
 static void
@@ -207,7 +220,7 @@ test_move_pointer(struct wl_client *client, struct wl_resource *resource,
 
 	pos.c = weston_coord(x, y);
 	rel = weston_coord_global_sub(pos, pointer->pos).c;
-	weston_compositor_get_time(&time);
+	input_time(&time);
 	weston_pointer_motion_event_init(&event, &time, seat,
 					 WESTON_POINTER_MOTION_REL, NULL, &rel,
 					 NULL);
@@ -227,7 +240,7 @@ test_button(struct wl_client *client, struct wl_resource *resource,
 	if (!seat || !weston_seat_get_pointer(seat))
 		return;
 
-	weston_compositor_get_time(&time);
+	input_time(&time);
 	weston_pointer_button_event_init(&event, &time, seat, button, state);
 	notify_button(&event);
 	notify_pointer_frame(seat);
@@ -246,7 +259,7 @@ test_move_pointer_absolute(struct wl_client *client,
 	if (!seat || !weston_seat_get_pointer(seat))
 		return;
 	pos.c = weston_coord(x, y);
-	weston_compositor_get_time(&time);
+	input_time(&time);
 	weston_pointer_motion_event_init(&event, &time, seat,
 					 WESTON_POINTER_MOTION_ABS, &pos, NULL,
 					 NULL);
@@ -275,7 +288,7 @@ test_move_pointer_output(struct wl_client *client, struct wl_resource *resource,
 			&output->inverse_matrix,
 			weston_coord(wl_fixed_to_double(x),
 				     wl_fixed_to_double(y)));
-		weston_compositor_get_time(&time);
+		input_time(&time);
 		weston_pointer_motion_event_init(&event, &time, seat,
 						 WESTON_POINTER_MOTION_ABS,
 						 &pos, NULL, NULL);
@@ -462,7 +475,7 @@ test_pointer_axis(struct wl_client *client, struct wl_resource *resource,
 
 	if (!seat || !weston_seat_get_pointer(seat))
 		return;
-	weston_compositor_get_time(&time);
+	input_time(&time);
 	weston_pointer_axis_event_init(&event, &time, seat, 0, value, true,
 				       value > 0 ? 1 : -1);
 	notify_axis(&event);
@@ -495,7 +508,7 @@ test_key(struct wl_client *client, struct wl_resource *resource, uint32_t key,
 	if (!seat || !weston_seat_get_keyboard(seat))
 		return;
 
-	weston_compositor_get_time(&time);
+	input_time(&time);
 	weston_key_event_init(&event, &time, seat, key, state,
 			      STATE_UPDATE_AUTOMATIC);
 	notify_key(&event);
@@ -590,7 +603,7 @@ test_set_session_active(struct wl_client *client, struct wl_resource *resource,
 
 			wl_array_init(&held);
 			wl_array_copy(&held, &keyboard->keys);
-			weston_compositor_get_time(&time);
+			input_time(&time);
 			wl_array_for_each(key, &held)
 			{
 				weston_key_event_init(

@@ -294,6 +294,12 @@ if get_option('shell-ui')
     suite: 'protocol',
     timeout: 60,
   )
+  test('window-menu-click', executable('test-window-menu-click', 'test-window-menu-click.c', dependencies: harness_dep),
+    args: [polo_exe, shell_ui_exe],
+    env: shell_ui_gtk_env,
+    suite: 'protocol',
+    timeout: 60,
+  )
   test('window-menu-cursor', executable('test-window-menu-cursor', 'test-window-menu-cursor.c', dependencies: harness_dep),
     args: [polo_exe, shell_ui_exe],
     env: shell_ui_gtk_env,

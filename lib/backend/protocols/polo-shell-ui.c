@@ -791,6 +791,36 @@ polo_backend_shell_ui_window_menu_workspace(PoloBackendShellUi *self,
 			self->resource, index, name ? name : "");
 }
 
+static gboolean
+later(const struct timespec *a, const struct timespec *b)
+{
+	return a->tv_sec > b->tv_sec ||
+		(a->tv_sec == b->tv_sec && a->tv_nsec > b->tv_nsec);
+}
+
+static guint32
+last_press_msec(PoloBackendShellUi *self)
+{
+	struct weston_seat *seat;
+	struct timespec latest = { 0, 0 };
+
+	wl_list_for_each(seat, &self->server->compositor->seat_list, link)
+	{
+		struct weston_pointer *pointer = weston_seat_get_pointer(seat);
+		struct weston_keyboard *keyboard =
+			weston_seat_get_keyboard(seat);
+
+		if (pointer && later(&pointer->grab_time, &latest))
+			latest = pointer->grab_time;
+		if (keyboard && later(&keyboard->grab_time, &latest))
+			latest = keyboard->grab_time;
+	}
+	if (latest.tv_sec == 0 && latest.tv_nsec == 0)
+		return polo_backend_server_get_time_msec(self->server);
+	return (guint32)((int64_t)latest.tv_sec * 1000 +
+			 latest.tv_nsec / 1000000);
+}
+
 void
 polo_backend_shell_ui_show_window_menu(PoloBackendShellUi *self,
 				       guint window_id,
@@ -807,7 +837,7 @@ polo_backend_shell_ui_show_window_menu(PoloBackendShellUi *self,
 	polo_shell_ui_v1_send_show_window_menu(
 		self->resource, window_id, output_resource(self, output), x, y,
 		ops, insensitive, active_workspace, n_workspaces,
-		polo_backend_server_get_time_msec(self->server));
+		last_press_msec(self));
 }
 
 void
