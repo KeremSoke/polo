@@ -194,7 +194,7 @@ namespace Polo.Policy {
                 }
             }
 
-            var window = model.get_stack_object ().get_default_focus_window (model.current_workspace, null);
+            var window = model.get_stack_object ().get_default_focus_window (model.current_workspace, not_this_one);
             if (window != null) {
                 focus_window (window, timestamp);
                 if (model.prefs.focus_mode == FocusMode.CLICK) {

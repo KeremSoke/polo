@@ -423,6 +423,12 @@ test('unminimize-dialog', executable('test-unminimize-dialog', 'test-unminimize-
   suite: 'protocol',
   timeout: 60,
 )
+test('fullscreen-focus', executable('test-fullscreen-focus', 'test-fullscreen-focus.c', dependencies: harness_dep),
+  args: [polo_exe],
+  env: protocol_test_env,
+  suite: 'protocol',
+  timeout: 60,
+)
 test('magic-lamp-fade', executable('test-magic-lamp-fade', 'test-magic-lamp-fade.c', dependencies: harness_dep),
   args: [polo_exe],
   env: magic_lamp_env,
