@@ -161,12 +161,14 @@ namespace Polo.Effects {
         public void stop_all () {
             var iter = GLib.HashTableIter<unowned Window, Entry> (running);
             unowned Entry entry;
+            var done = new GLib.GenericArray<Entry> ();
             while (iter.next (null, out entry)) {
                 entry.effect.cancel ();
-                finish (entry);
+                done.add (entry);
                 iter.remove ();
             }
             update_animating ();
+            finish_all (done);
         }
 
         public uint deformed_vertices () {
@@ -187,16 +189,18 @@ namespace Polo.Effects {
             last_usec = usec;
             var iter = GLib.HashTableIter<unowned Window, Entry> (running);
             unowned Entry entry;
+            var done = new GLib.GenericArray<Entry> ();
             while (iter.next (null, out entry)) {
                 entry.effect.update (dt);
                 if (entry.effect.is_done ()) {
-                    finish (entry);
+                    done.add (entry);
                     iter.remove ();
                     continue;
                 }
                 apply (entry.target, entry.effect);
             }
             update_animating ();
+            finish_all (done);
         }
 
         private static void apply (Target target, Effect effect) {
@@ -213,6 +217,12 @@ namespace Polo.Effects {
             finished (entry.target.window, entry.effect);
         }
 
+        private void finish_all (GLib.GenericArray<Entry> done) {
+            foreach (var entry in done) {
+                finish (entry);
+            }
+        }
+
         private void on_target_gone (Target target) {
             Entry? entry;
             if (running.steal_extended (target.window, null, out entry)) {
@@ -226,14 +236,16 @@ namespace Polo.Effects {
         private void recheck () {
             var iter = GLib.HashTableIter<unowned Window, Entry> (running);
             unowned Entry entry;
+            var done = new GLib.GenericArray<Entry> ();
             while (iter.next (null, out entry)) {
                 if (!allowed (entry.effect)) {
                     entry.effect.cancel ();
-                    finish (entry);
+                    done.add (entry);
                     iter.remove ();
                 }
             }
             update_animating ();
+            finish_all (done);
         }
 
         private void update_animating () {

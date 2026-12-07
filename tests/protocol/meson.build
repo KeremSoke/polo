@@ -417,6 +417,12 @@ test('squeezimize-below', executable('test-squeezimize-below', 'test-squeezimize
   suite: 'protocol',
   timeout: 60,
 )
+test('unminimize-dialog', executable('test-unminimize-dialog', 'test-unminimize-dialog.c', dependencies: harness_dep),
+  args: [polo_exe],
+  env: magic_lamp_env,
+  suite: 'protocol',
+  timeout: 60,
+)
 test('magic-lamp-fade', executable('test-magic-lamp-fade', 'test-magic-lamp-fade.c', dependencies: harness_dep),
   args: [polo_exe],
   env: magic_lamp_env,
