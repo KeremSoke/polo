@@ -1,0 +1,71 @@
+--- a/libweston/desktop/xdg-shell.c
++++ b/libweston/desktop/xdg-shell.c
+@@ -374,19 +374,33 @@
+ 		intersection->height == surface_geometry->height);
+ }
+ 
++static struct weston_coord
++parent_geometry_origin(struct weston_view *parent_view)
++{
++	struct weston_desktop_surface *parent;
++	struct weston_geometry geometry;
++
++	if (!weston_surface_is_desktop_surface(parent_view->surface))
++		return weston_coord(0, 0);
++	parent = weston_surface_get_desktop_surface(parent_view->surface);
++	geometry = weston_desktop_surface_get_geometry(parent);
++	return weston_coord(geometry.x, geometry.y);
++}
++
+ static void
+ local_geometry_to_global(struct weston_geometry *geometry,
+ 			 struct weston_view *parent_view,
+ 			 struct weston_geometry *global_geometry)
+ {
++	struct weston_coord origin = parent_geometry_origin(parent_view);
+ 	pixman_box32_t geometry_rect;
+ 	pixman_box32_t global_rect;
+ 
+ 	geometry_rect = (pixman_box32_t) {
+-		.x1 = geometry->x,
+-		.y1 = geometry->y,
+-		.x2 = geometry->x + geometry->width,
+-		.y2 = geometry->y + geometry->height,
++		.x1 = geometry->x + origin.x,
++		.y1 = geometry->y + origin.y,
++		.x2 = geometry->x + origin.x + geometry->width,
++		.y2 = geometry->y + origin.y + geometry->height,
+ 	};
+ 	global_rect = weston_matrix_transform_rect(&parent_view->transform.matrix,
+ 						   geometry_rect);
+@@ -402,12 +416,14 @@
+ 		      const struct weston_geometry *area,
+ 		      struct weston_geometry *intersection)
+ {
++	struct weston_coord origin = parent_geometry_origin(parent_view);
+ 	struct weston_geometry global_geometry;
+ 	struct weston_geometry output_geometry = *area;
+ 	struct weston_geometry global_intersection;
+ 	struct weston_coord_surface surface_coord;
+ 	struct weston_coord_global tmp_g;
+ 	bool is_satisfied;
++	int x2, y2;
+ 
+ 	local_geometry_to_global(geometry, parent_view, &global_geometry);
+ 
+@@ -426,9 +442,13 @@
+ 			       global_intersection.y +
+ 			       global_intersection.height);
+ 	surface_coord = weston_coord_global_to_surface(parent_view, tmp_g);
++	x2 = round(surface_coord.c.x);
++	y2 = round(surface_coord.c.y);
+ 
+-	intersection->width = round(surface_coord.c.x) - intersection->x;
+-	intersection->height = round(surface_coord.c.y) - intersection->y;
++	intersection->width = x2 - intersection->x;
++	intersection->height = y2 - intersection->y;
++	intersection->x -= origin.x;
++	intersection->y -= origin.y;
+ 
+ 	return is_satisfied;
+ }

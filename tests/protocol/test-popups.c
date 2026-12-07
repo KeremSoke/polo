@@ -7,7 +7,8 @@
  * the output; popups of windows stay inside the work area, as GTK3 menus
  * do on X11; a flip that would still be constrained is not
  * done (xdg_positioner); scale 2; a desktop menu shows above windows; a
- * tooltip's shadow does not shift it.
+ * tooltip's shadow does not shift it; a submenu of a menu with a shadow
+ * margin stays on the screen.
  */
 
 #include <stdio.h>
@@ -575,6 +576,37 @@ test_panel_tooltip_shadow(struct harness *h)
 	panel_destroy(panel);
 }
 
+/* A submenu of a menu with a shadow margin, at the bottom of the screen:
+ * it slides up until its bottom edge meets the screen's, measured from
+ * the parent's window geometry like its position. */
+static void
+test_submenu_of_shadowed_menu(struct harness *h)
+{
+	struct panel *panel = panel_create(
+		h, ANCHOR_BOTTOM | ANCHOR_LEFT | ANCHOR_RIGHT, 0, 30, 30);
+	struct popup *menu, *submenu;
+
+	shadow = 5;
+	menu = popup_create(h, NULL, panel, 10, 0, 50, 30,
+			    XDG_POSITIONER_ANCHOR_TOP_LEFT,
+			    XDG_POSITIONER_GRAVITY_TOP_RIGHT, FLIP_Y | SLIDE_X,
+			    200, 300);
+	CHECK(menu->y == -300, "menu at y %d, expected -300", menu->y);
+	submenu = popup_create(h, menu->xdg_surface, NULL, 0, 270, 200, 30,
+			       XDG_POSITIONER_ANCHOR_TOP_RIGHT,
+			       XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT,
+			       FLIP_X | SLIDE_Y, 150, 200);
+	int top = H - 30 - 300 + submenu->y;
+
+	CHECK(top + 200 == H,
+	      "the submenu ends at y %d, not at the bottom of the screen %d",
+	      top + 200, H);
+	popup_destroy(submenu);
+	popup_destroy(menu);
+	shadow = 0;
+	panel_destroy(panel);
+}
+
 int
 main(int argc, char **argv)
 {
@@ -590,6 +622,7 @@ main(int argc, char **argv)
 	test_desktop_menu_above_windows(h);
 	test_panel_tooltip_shadow(h);
 	test_slide_off_left_and_top(h);
+	test_submenu_of_shadowed_menu(h);
 
 	status = harness_stop(h);
 	CHECK(status == 0, "polo exited with %d on SIGTERM", status);
