@@ -1844,7 +1844,7 @@ namespace Polo.Policy {
                 }
             }
             if (focused != null && !is_showing (focused)) {
-                focus_policy.focus_default_window (focused, last_user_time);
+                focus_policy.focus_default_window (null, last_user_time);
                 if (focused != null && !is_showing (focused)) {
                     set_input_focus (null);
                 }
