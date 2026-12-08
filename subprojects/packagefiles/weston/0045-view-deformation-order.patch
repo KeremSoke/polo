@@ -1,0 +1,157 @@
+--- a/include/libweston/libweston.h
++++ b/include/libweston/libweston.h
+@@ -2002,6 +2002,10 @@
+ 	struct {
+ 		struct weston_view_deform_vertex *grid;
+ 		uint32_t cols, rows;
++		/* Set by weston_view_set_deformation_order(): the cells to
++		 * draw, in order. NULL draws them all, row by row. */
++		uint32_t *order;
++		uint32_t n_order;
+ 	} deformation;
+ };
+ 
+@@ -2414,6 +2418,10 @@
+ void
+ weston_view_clear_deformation(struct weston_view *view);
+ 
++int
++weston_view_set_deformation_order(struct weston_view *view,
++				  const uint32_t *cells, uint32_t n_cells);
++
+ bool
+ weston_compositor_supports_view_deformation(struct weston_compositor *compositor);
+ 
+--- a/libweston/compositor.c
++++ b/libweston/compositor.c
+@@ -2888,6 +2888,7 @@
+ 	pixman_region32_fini(&view->transform.boundingbox);
+ 	pixman_region32_fini(&view->transform.opaque);
+ 	free(view->deformation.grid);
++	free(view->deformation.order);
+ 
+ 	weston_view_set_transform_parent(view, NULL);
+ 	weston_view_set_output(view, NULL);
+@@ -4807,13 +4808,16 @@
+ 	}
+ 
+ 	if (view->deformation.grid &&
+-	    view->deformation.cols * view->deformation.rows == n) {
++	    view->deformation.cols == cols && view->deformation.rows == rows) {
+ 		copy = view->deformation.grid;
+ 	} else {
+ 		copy = malloc(n * sizeof *copy);
+ 		if (!copy)
+ 			return -ENOMEM;
+ 		free(view->deformation.grid);
++		free(view->deformation.order);
++		view->deformation.order = NULL;
++		view->deformation.n_order = 0;
+ 	}
+ 	memcpy(copy, grid, n * sizeof *copy);
+ 	view->deformation.grid = copy;
+@@ -4850,9 +4854,52 @@
+ 	view->deformation.grid = NULL;
+ 	view->deformation.cols = 0;
+ 	view->deformation.rows = 0;
++	free(view->deformation.order);
++	view->deformation.order = NULL;
++	view->deformation.n_order = 0;
+ 	weston_view_geometry_dirty(view);
+ }
+ 
++/** Draw only some cells of a deformed view, in a given order
++ *
++ * \param view A view deformed by weston_view_set_deformation().
++ * \param cells Cells to draw, first to last, each the index row x (cols - 1)
++ * + column of a quad of the grid. It is copied. NULL draws every cell again.
++ * \param n_cells How many; 0 with cells set draws nothing.
++ * \return 0 on success, -EINVAL without a deformation or for a cell outside
++ * the grid.
++ *
++ * Lets a 3D effect draw its cells back to front. A new grid of another size
++ * drops the order.
++ */
++WL_EXPORT int
++weston_view_set_deformation_order(struct weston_view *view,
++				  const uint32_t *cells, uint32_t n_cells)
++{
++	uint32_t n, i;
++	uint32_t *copy = NULL;
++
++	if (!view->deformation.grid)
++		return -EINVAL;
++	if (cells) {
++		n = (view->deformation.cols - 1) * (view->deformation.rows - 1);
++		for (i = 0; i < n_cells; i++) {
++			if (cells[i] >= n)
++				return -EINVAL;
++		}
++		copy = malloc((n_cells ? n_cells : 1) * sizeof *copy);
++		if (!copy)
++			return -ENOMEM;
++		memcpy(copy, cells, n_cells * sizeof *copy);
++	}
++	free(view->deformation.order);
++	view->deformation.order = copy;
++	view->deformation.n_order = cells ? n_cells : 0;
++	weston_view_geometry_dirty(view);
++
++	return 0;
++}
++
+ static bool
+ layer_is_visible(struct weston_layer_entry *layer_entry)
+ {
+--- a/libweston/renderer-gl/gl-renderer.c
++++ b/libweston/renderer-gl/gl-renderer.c
+@@ -2529,7 +2529,9 @@
+ 	const uint32_t cols = view->deformation.cols;
+ 	const uint32_t rows = view->deformation.rows;
+ 	const uint32_t n = cols * rows;
+-	const int nidx = (rows - 1) * cols * 2 + (rows - 2) * 2;
++	const uint32_t *order = view->deformation.order;
++	const int nidx = order ? (int)view->deformation.n_order * 6 :
++				 (int)((rows - 1) * cols * 2 + (rows - 2) * 2);
+ 	const uint32_t bx = 0xff0000, by = 0x00ff00, bz = 0x0000ff;
+ 	const uint32_t corners[3] = { bx, by, bz };
+ 	bool wireframe = gr->debug_mode == DEBUG_MODE_WIREFRAME;
+@@ -2542,6 +2544,8 @@
+ 	uint32_t r, c, i;
+ 	int k = 0;
+ 
++	if (nidx == 0)
++		return;
+ 	positions = wl_array_add(&gr->position_stream,
+ 				 2 * n * sizeof *positions);
+ 	indices = wl_array_add(&gr->indices, nidx * sizeof *indices);
+@@ -2568,7 +2572,17 @@
+ 
+ 	/* Each row of quads is one strip; neighbouring vertices of a strip's
+ 	 * triangles never share a corner value. */
+-	for (r = 0; r + 1 < rows; r++) {
++	for (i = 0; order && i < view->deformation.n_order; i++) {
++		uint32_t top = order[i] / (cols - 1) * cols + order[i] % (cols - 1);
++
++		indices[k++] = top;
++		indices[k++] = top + cols;
++		indices[k++] = top + 1;
++		indices[k++] = top + 1;
++		indices[k++] = top + cols;
++		indices[k++] = top + cols + 1;
++	}
++	for (r = 0; !order && r + 1 < rows; r++) {
+ 		if (r > 0) {
+ 			indices[k] = indices[k - 1];
+ 			k++;
+@@ -2620,8 +2634,8 @@
+ 		EGLint *rect = &rects[i * 4];
+ 
+ 		glScissor(rect[0], rect[1], rect[2], rect[3]);
+-		glDrawElements(GL_TRIANGLE_STRIP, nidx, GL_UNSIGNED_SHORT,
+-			       indices);
++		glDrawElements(order ? GL_TRIANGLES : GL_TRIANGLE_STRIP, nidx,
++			       GL_UNSIGNED_SHORT, indices);
+ 	}
+ 	glDisable(GL_SCISSOR_TEST);
+ 	free(rects);

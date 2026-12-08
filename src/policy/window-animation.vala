@@ -20,7 +20,8 @@ namespace Polo.Policy {
         FADE,
         ZOOM,
         ZAP,
-        SPIN;
+        SPIN,
+        AIRPLANE;
 
         public static WindowAnimationKind parse (string? name) {
             switch (name) {
@@ -32,6 +33,8 @@ namespace Polo.Policy {
                     return ZAP;
                 case "spin":
                     return SPIN;
+                case "airplane":
+                    return AIRPLANE;
                 default:
                     return NONE;
             }

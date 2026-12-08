@@ -312,6 +312,17 @@ polo_backend_view_set_deformation(PoloBackendView *view, const float *vertices,
 	return view->deformed;
 }
 
+gboolean
+polo_backend_view_set_deformation_order(PoloBackendView *view,
+					const guint32 *cells, guint n_cells)
+{
+	g_return_val_if_fail(POLO_BACKEND_IS_VIEW(view), FALSE);
+	if (!view->view || !view->deformed)
+		return FALSE;
+	return weston_view_set_deformation_order(view->view, cells, n_cells) ==
+		0;
+}
+
 void
 polo_backend_view_clear_deformation(PoloBackendView *view)
 {

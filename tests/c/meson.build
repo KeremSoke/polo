@@ -36,3 +36,8 @@ test_squeezimize = executable('test-squeezimize', 'squeezimize.c',
   dependencies: [polo_fx_dep, cc.find_library('m')],
 )
 test('squeezimize', test_squeezimize, suite: 'unit-c', protocol: 'tap', args: ['--tap'])
+
+test_airplane = executable('test-airplane', 'airplane.c',
+  dependencies: [polo_fx_dep, cc.find_library('m')],
+)
+test('airplane', test_airplane, suite: 'unit-c', protocol: 'tap', args: ['--tap'], timeout: 120)

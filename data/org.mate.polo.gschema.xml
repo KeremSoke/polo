@@ -169,10 +169,11 @@
         <choice value="zoom"/>
         <choice value="zap"/>
         <choice value="spin"/>
+        <choice value="airplane"/>
       </choices>
       <default>'none'</default>
       <summary>Window open animation</summary>
-      <description>How a window appears when it opens: at once ("none"), fading in ("fade"), growing from a third of its size while fading in ("zoom"), fading in then stretching across and then down ("zap"), or spinning in from a point ("spin").</description>
+      <description>How a window appears when it opens: at once ("none"), fading in ("fade"), growing from a third of its size while fading in ("zoom"), fading in then stretching across and then down ("zap"), spinning in from a point ("spin"), or flying in from the pointer as a paper airplane that unfolds ("airplane", GL renderer only, fades in without it).</description>
     </key>
     <key name="close-animation" type="s">
       <choices>
@@ -181,10 +182,11 @@
         <choice value="zoom"/>
         <choice value="zap"/>
         <choice value="spin"/>
+        <choice value="airplane"/>
       </choices>
       <default>'none'</default>
       <summary>Window close animation</summary>
-      <description>How a window disappears when it closes, the open animations run backwards: "none", "fade", "zoom", "zap" or "spin".</description>
+      <description>How a window disappears when it closes, the open animations run backwards: "none", "fade", "zoom", "zap", "spin" or "airplane", where the window folds into a paper airplane and flies to the pointer.</description>
     </key>
     <key name="minimize-animation" type="s">
       <choices>
@@ -215,6 +217,12 @@
       <default>250</default>
       <summary>Spin duration</summary>
       <description>Duration in milliseconds of the spin animation.</description>
+    </key>
+    <key name="airplane-duration-ms" type="u">
+      <range min="200" max="10000"/>
+      <default>1200</default>
+      <summary>Airplane duration</summary>
+      <description>Duration in milliseconds of the airplane animation, folding and flight together.</description>
     </key>
     <key name="spin-rotations" type="i">
       <range min="-10" max="10"/>

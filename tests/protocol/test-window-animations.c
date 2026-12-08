@@ -8,7 +8,9 @@
  * its client destroyed it, and nothing of it left after; minimising zooms
  * into the target. With animations off a window opens at once. With
  * "pixman": opening still fades in, closing happens at once. With
- * "squeezimize": minimising squeezes the window into its target.
+ * "squeezimize": minimising squeezes the window into its target. Airplane
+ * flies a window in folded and unfolds it, and folds a closed one into a
+ * dart before it flies away.
  */
 
 #include <stdlib.h>
@@ -212,6 +214,60 @@ test_surface_first(struct harness *h)
 			    "'none'");
 }
 
+static uint32_t
+pixel_at(struct harness *h, int x, int y)
+{
+	int width, height;
+	uint32_t *pixels = harness_capture(h, &width, &height);
+	uint32_t pixel;
+
+	CHECK(pixels, "cannot capture");
+	pixel = pixels[y * width + x] & 0xffffff;
+	free(pixels);
+	return pixel;
+}
+
+static void
+test_airplane(struct harness *h)
+{
+	harness_set_setting(h, "org.mate.polo.effects", "open-animation",
+			    "'airplane'");
+	harness_set_setting(h, "org.mate.polo.effects", "close-animation",
+			    "'airplane'");
+	struct harness_window *window = open_window(h, "airplane", false);
+	const struct harness_window_info *info = harness_window_info(window);
+	int x = info->x, y = info->y;
+
+	pause_ms(h, 1220);
+	struct shot s = shoot(h);
+	CHECK(s.changed > 0 && s.y2 - s.y1 + 1 < HEIGHT / 2,
+	      "flying in folded: %d changed, %d high", s.changed,
+	      s.y2 - s.y1 + 1);
+	pause_ms(h, 1100);
+	s = shoot(h);
+	CHECK(s.exact == WIDTH * HEIGHT, "unfolded to %d pixels", s.exact);
+
+	harness_window_destroy(window);
+	pause_ms(h, 200);
+	CHECK(pixel_at(h, x + 3, y + 3) ==
+		      (baseline[(y + 3) * screen_width + x + 3] & 0xffffff),
+	      "the top left corner did not fold in");
+	CHECK(pixel_at(h, x + WIDTH * 2 / 3, y + HEIGHT / 2) == WINDOW_COLOUR,
+	      "the middle of the folding window is not drawn");
+	pause_ms(h, 580);
+	s = shoot(h);
+	CHECK(s.changed > 0 && s.y2 - s.y1 + 1 < HEIGHT / 2 &&
+		      (s.x1 + s.x2) / 2 > x && (s.x1 + s.x2) / 2 < x + WIDTH &&
+		      (s.y1 + s.y2) / 2 > y && (s.y1 + s.y2) / 2 < y + HEIGHT,
+	      "folded in half: %d changed at %d,%d-%d,%d", s.changed, s.x1,
+	      s.y1, s.x2, s.y2);
+	settle(h, "flying away");
+	harness_set_setting(h, "org.mate.polo.effects", "open-animation",
+			    "'none'");
+	harness_set_setting(h, "org.mate.polo.effects", "close-animation",
+			    "'none'");
+}
+
 static void
 test_zap_spin(struct harness *h)
 {
@@ -341,6 +397,8 @@ main(int argc, char **argv)
 			    "2000");
 	harness_set_setting(h, "org.mate.polo.effects", "spin-duration-ms",
 			    "2000");
+	harness_set_setting(h, "org.mate.polo.effects", "airplane-duration-ms",
+			    "2000");
 	harness_move_pointer(h, 5, 5);
 	pause_ms(h, 100);
 	baseline = harness_capture(h, &screen_width, &screen_height);
@@ -353,6 +411,7 @@ main(int argc, char **argv)
 		test_open_close(h);
 		test_surface_first(h);
 		test_zap_spin(h);
+		test_airplane(h);
 		test_animations_off(h);
 	}
 	free(baseline);

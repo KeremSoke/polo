@@ -1736,8 +1736,11 @@ namespace Polo.Shell {
 
         private double animation_duration (Policy.WindowAnimationKind kind) {
             string key = kind == Policy.WindowAnimationKind.ZAP ? "zap-duration-ms"
-                         : kind == Policy.WindowAnimationKind.SPIN ? "spin-duration-ms" : "animation-duration-ms";
-            return has_effect_key (key) ? effects.settings.get_uint (key) : 400;
+                         : kind == Policy.WindowAnimationKind.SPIN ? "spin-duration-ms"
+                         : kind == Policy.WindowAnimationKind.AIRPLANE ? "airplane-duration-ms"
+                         : "animation-duration-ms";
+            return has_effect_key (key) ? effects.settings.get_uint (key)
+                   : kind == Policy.WindowAnimationKind.AIRPLANE ? 1200 : 400;
         }
 
         private Policy.WindowAnimation? window_animation (string key, bool showing) {
@@ -1793,13 +1796,40 @@ namespace Polo.Shell {
             return effects.allowed (fade) && effects.run (target, fade, restore);
         }
 
+        private Effects.WindowAnimationEffect window_effect (Window window, Policy.WindowAnimation animation,
+                                                             bool opening) {
+            if (animation.kind != Policy.WindowAnimationKind.AIRPLANE) {
+                return new Effects.WindowAnimationEffect (animation);
+            }
+            var frame = window.frame;
+            var output = model.output_for_window (window);
+            double pointer_x = frame.x + frame.width / 2.0, pointer_y = frame.y + frame.height / 2.0;
+            if (seats.length > 0) {
+                seats[0].get_pointer_position (out pointer_x, out pointer_y);
+            }
+            var plane = Polo.Fx.Airplane () {
+                opening = opening,
+                origin = Polo.Fx.Vec2 () { x = frame.x, y = frame.y },
+                size = Polo.Fx.Vec2 () { x = frame.width, y = frame.height },
+                screen_size = output != null ? Polo.Fx.Vec2 () { x = output.rect.width, y = output.rect.height }
+                                             : Polo.Fx.Vec2 () { x = frame.width, y = frame.height },
+                target = Polo.Fx.Vec2 () { x = pointer_x, y = pointer_y },
+                path_length = 1.0
+            };
+            return new Effects.AirplaneEffect (animation, plane);
+        }
+
         internal void animate_open (XdgWindow xdg) {
             var window = xdg.window;
             var animation = window_animation ("open-animation", true);
             if (animation == null || !model.is_showing (window)) {
                 return;
             }
-            var effect = new Effects.WindowAnimationEffect (animation);
+            if (animation.kind == Policy.WindowAnimationKind.AIRPLANE && !effects.deformation_supported) {
+                animation = new Policy.WindowAnimation (Policy.WindowAnimationKind.FADE,
+                                                        animation_duration (Policy.WindowAnimationKind.FADE), true);
+            }
+            var effect = window_effect (window, animation, true);
             if (effects.allowed (effect)) {
                 effects.run (xdg.create_effect_target (), effect, true);
             }
@@ -1817,7 +1847,7 @@ namespace Polo.Shell {
                     "renderer cannot (Pixman)");
                 return;
             }
-            var effect = new Effects.WindowAnimationEffect (animation);
+            var effect = window_effect (window, animation, false);
             if (!effects.allowed (effect)) {
                 Logging.scope (LogDomain.EFFECTS).debug ("no close animation for %s: effects not allowed now",
                                                          window.describe ());

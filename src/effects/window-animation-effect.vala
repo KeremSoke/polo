@@ -18,7 +18,11 @@ namespace Polo.Effects {
         public abstract void show_frame (Policy.AnimationFrame frame);
     }
 
-    public class GhostTarget : Target, FrameTarget {
+    public interface FoldTarget : GLib.Object {
+        public abstract bool show_folded (Polo.Fx.Airplane plane);
+    }
+
+    public class GhostTarget : Target, FrameTarget, FoldTarget {
         private Window held;
         private GLib.GenericArray<Backend.View> ghosts = new GLib.GenericArray<Backend.View> ();
         private GLib.GenericArray<Backend.View> painted = new GLib.GenericArray<Backend.View> ();
@@ -71,6 +75,16 @@ namespace Polo.Effects {
             }
         }
 
+        public bool show_folded (Polo.Fx.Airplane plane) {
+            float alpha = (float) plane.opacity ();
+            foreach (var view in painted) {
+                if (!Folding.fold (view, plane, alpha)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         public override bool deform () {
             return false;
         }
@@ -106,7 +120,7 @@ namespace Polo.Effects {
             this.animation = animation;
         }
 
-        public void start (Target target) {
+        public virtual void start (Target target) {
             live = target as FrameTarget;
         }
 
@@ -114,7 +128,7 @@ namespace Polo.Effects {
             animation.advance (dt * 1000.0);
         }
 
-        public bool apply (Target target) {
+        public virtual bool apply (Target target) {
             if (live == null) {
                 return false;
             }
@@ -122,11 +136,11 @@ namespace Polo.Effects {
             return true;
         }
 
-        public bool is_done () {
+        public virtual bool is_done () {
             return live == null || animation.done;
         }
 
-        public void cancel () {
+        public virtual void cancel () {
             live = null;
         }
 

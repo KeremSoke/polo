@@ -83,6 +83,7 @@ polo_sources = files(
   'decor/frame-state.vala',
   'decor/shadow.vala',
   'core/trust.vala',
+  'effects/airplane-effect.vala',
   'effects/engine.vala',
   'effects/lamp-targets.vala',
   'effects/magic-lamp-effect.vala',

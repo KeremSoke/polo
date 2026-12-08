@@ -1,4 +1,5 @@
 fx_lib = static_library('polo-fx',
+  'airplane.c',
   'blur.c',
   'cube.c',
   'grid.c',

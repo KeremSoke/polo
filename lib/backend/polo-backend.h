@@ -888,6 +888,12 @@ polo_backend_view_set_deformation(PoloBackendView *view,
 				  const float *vertices, guint cols,
 				  guint rows);
 
+/* Draw only these cells of the deformation grid (row x (cols - 1) +
+ * column), first to last; NULL draws them all again. */
+gboolean
+polo_backend_view_set_deformation_order(PoloBackendView *view,
+					const guint32 *cells, guint n_cells);
+
 void
 polo_backend_view_clear_deformation(PoloBackendView *view);
 

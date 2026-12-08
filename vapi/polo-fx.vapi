@@ -157,6 +157,30 @@ namespace Polo.Fx {
         public static double advance (double progress, bool restoring, double elapsed_ms, double duration_ms);
     }
 
+    [CCode (cname = "PoloFxAirplane", has_type_id = false)]
+    public struct Airplane {
+        public double progress;
+        public bool opening;
+        public Vec2 origin;
+        public Vec2 size;
+        public Vec2 screen_size;
+        public Vec2 target;
+        public double path_length;
+
+        [CCode (cname = "polo_fx_airplane_point")]
+        public bool point (Vec2 window, out Vec2 screen, out double depth);
+
+        [CCode (cname = "polo_fx_airplane_opacity")]
+        public double opacity ();
+
+        [CCode (cname = "polo_fx_airplane_grid_size")]
+        public void grid_size (double x, double y, double width, double height, out uint cols, out uint rows);
+
+        [CCode (cname = "polo_fx_airplane_fill_grid")]
+        public uint fill_grid (double x, double y, double width, double height, Grid grid,
+                               [CCode (array_length = false)] uint32[] order);
+    }
+
     [CCode (cname = "PoloFxCubeDeform", cprefix = "POLO_FX_CUBE_DEFORM_", has_type_id = false)]
     public enum CubeDeform {
         NONE,

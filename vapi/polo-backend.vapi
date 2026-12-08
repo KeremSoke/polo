@@ -813,6 +813,10 @@ namespace Polo {
             [CCode (cname = "polo_backend_view_set_deformation")]
             public bool set_deformation ([CCode (array_length = false)] float[] vertices, uint cols, uint rows);
 
+            /* Only these cells of the grid, first to last; null draws them all again. */
+            [CCode (cname = "polo_backend_view_set_deformation_order")]
+            public bool set_deformation_order ([CCode (array_length_type = "guint")] uint32[]? cells);
+
             [CCode (cname = "polo_backend_view_clear_deformation")]
             public void clear_deformation ();
             [CCode (cname = "polo_backend_view_set_alpha")]

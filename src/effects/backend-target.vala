@@ -31,7 +31,7 @@ namespace Polo.Effects {
         }
     }
 
-    public class BackendTarget : Target, FrameTarget {
+    public class BackendTarget : Target, FrameTarget, FoldTarget {
         private unowned Backend.Toplevel toplevel;
         private ViewCollector collect;
         private GLib.GenericArray<ViewComponent> components =
@@ -179,6 +179,7 @@ namespace Polo.Effects {
                 }
             }
             foreach (unowned Backend.View view in collect ()) {
+                view.clear_deformation ();
                 view.clear_effect_transform ();
                 view.set_alpha (1.0f);
             }
@@ -195,6 +196,19 @@ namespace Polo.Effects {
                 view.set_effect_transform (cx, cy, frame.scale_x, frame.scale_y, frame.angle, frame.dx, frame.dy);
                 view.set_alpha (alpha);
             }
+        }
+
+        public bool show_folded (Polo.Fx.Airplane plane) {
+            if (!toplevel.is_mapped ()) {
+                return false;
+            }
+            float alpha = (float) plane.opacity ();
+            foreach (unowned Backend.View view in collect ()) {
+                if (!Folding.fold (view, plane, alpha)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         public void set_alpha (double alpha) {

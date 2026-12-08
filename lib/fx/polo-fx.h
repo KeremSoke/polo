@@ -261,6 +261,41 @@ double
 polo_fx_squeezimize_advance(double progress, gboolean restoring,
 			    double elapsed_ms, double duration_ms);
 
+/* Compiz's Airplane. progress: 0 the window as it is, 1 flown away; origin
+ * and size: the window's frame; screen_size: its output; target: where the
+ * airplane flies to, or from when opening. */
+typedef struct {
+	double progress;
+	gboolean opening;
+	PoloFxVec2 origin;
+	PoloFxVec2 size;
+	PoloFxVec2 screen_size;
+	PoloFxVec2 target;
+	double path_length;
+} PoloFxAirplane;
+
+/* A point of the window, in pixels from its frame's corner: where it is on
+ * screen and how far towards the viewer. */
+gboolean
+polo_fx_airplane_point(const PoloFxAirplane *a, PoloFxVec2 window,
+		       PoloFxVec2 *screen, double *depth);
+
+double
+polo_fx_airplane_opacity(const PoloFxAirplane *a);
+
+/* The grid for a view on x, y, width x height. */
+void
+polo_fx_airplane_grid_size(const PoloFxAirplane *a, double x, double y,
+			   double width, double height, guint *cols,
+			   guint *rows);
+
+/* Fills the grid and writes its cells that lie on the window, back to
+ * front, into order, which holds (cols - 1) x (rows - 1); returns how many. */
+guint
+polo_fx_airplane_fill_grid(const PoloFxAirplane *a, double x, double y,
+			   double width, double height, PoloFxGrid *grid,
+			   guint32 *order);
+
 G_END_DECLS
 
 #endif /* POLO_FX_H */
