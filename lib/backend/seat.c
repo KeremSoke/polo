@@ -11,6 +11,8 @@
  * behaviour unless the filter consumes it.
  */
 
+#include <time.h>
+
 #include <linux/input.h>
 #include <xkbcommon/xkbcommon.h>
 
@@ -1545,7 +1547,7 @@ polo_backend_seat_inject_key(PoloBackendSeat *seat, guint32 key,
 	g_return_if_fail(POLO_BACKEND_IS_SEAT(seat));
 	if (!seat->seat || !weston_seat_get_keyboard(seat->seat))
 		return;
-	weston_compositor_get_time(&time);
+	clock_gettime(CLOCK_MONOTONIC, &time);
 	weston_key_event_init(&event, &time, seat->seat, key,
 			      pressed ? WL_KEYBOARD_KEY_STATE_PRESSED
 				      : WL_KEYBOARD_KEY_STATE_RELEASED,
@@ -1616,7 +1618,7 @@ polo_backend_seat_move_pointer(PoloBackendSeat *seat, double dx, double dy)
 	g_return_if_fail(POLO_BACKEND_IS_SEAT(seat));
 	if (!seat->seat || !weston_seat_get_pointer(seat->seat))
 		return;
-	weston_compositor_get_time(&time);
+	clock_gettime(CLOCK_MONOTONIC, &time);
 	weston_pointer_motion_event_init(&event, &time, seat->seat,
 					 WESTON_POINTER_MOTION_REL, NULL, &rel,
 					 NULL);
@@ -1634,7 +1636,7 @@ polo_backend_seat_inject_button(PoloBackendSeat *seat, guint32 button,
 	g_return_if_fail(POLO_BACKEND_IS_SEAT(seat));
 	if (!seat->seat || !weston_seat_get_pointer(seat->seat))
 		return;
-	weston_compositor_get_time(&time);
+	clock_gettime(CLOCK_MONOTONIC, &time);
 	weston_pointer_button_event_init(
 		&event, &time, seat->seat, button,
 		pressed ? WL_POINTER_BUTTON_STATE_PRESSED

@@ -12,7 +12,6 @@
 
 #ifdef POLO_HAVE_TEST_PROTOCOL
 
-#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -40,12 +39,7 @@ first_seat(PoloBackendServer *server)
 static void
 input_time(struct timespec *time)
 {
-	const char *clock = getenv("POLO_TEST_INPUT_CLOCK");
-
-	if (clock && strcmp(clock, "monotonic") == 0)
-		clock_gettime(CLOCK_MONOTONIC, time);
-	else
-		weston_compositor_get_time(time);
+	clock_gettime(CLOCK_MONOTONIC, time);
 }
 
 static void

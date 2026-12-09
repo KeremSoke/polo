@@ -7,6 +7,8 @@
  * in Vala (src/policy/activation.vala) through the server's handlers.
  */
 
+#include <time.h>
+
 #include <libweston/libweston.h>
 
 #include "polo-backend-private.h"
@@ -383,6 +385,6 @@ polo_backend_server_get_time_msec(PoloBackendServer *server)
 
 	g_return_val_if_fail(POLO_BACKEND_IS_SERVER(server), 0);
 
-	weston_compositor_get_time(&now);
+	clock_gettime(CLOCK_MONOTONIC, &now);
 	return timespec_to_msec(&now);
 }

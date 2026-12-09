@@ -65,7 +65,6 @@ main(int argc, char **argv)
 {
 	CHECK(argc >= 3, "usage: %s POLO POLO-SHELL-UI", argv[0]);
 	setenv("POLO_SHELL_UI", argv[2], 1);
-	setenv("POLO_TEST_INPUT_CLOCK", "monotonic", 1);
 	struct harness *h = harness_start(argc, argv);
 
 	for (int i = 0; i < 300 && h->shell_ui_binds == 0; i++)

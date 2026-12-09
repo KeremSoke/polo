@@ -10,9 +10,11 @@
  * time.
  */
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <linux/input.h>
@@ -88,16 +90,56 @@ get_token(struct harness *h, bool with_serial, struct wl_surface *surface)
 	return name;
 }
 
+static char *
+launch_token(struct harness *h, const char *directory)
+{
+	char path[512], token[128] = "";
+	FILE *file;
+
+	snprintf(path, sizeof path, "%s/token", directory);
+	harness_key(h, KEY_LEFTCTRL, true);
+	harness_key(h, KEY_LEFTSHIFT, true);
+	harness_key(h, KEY_K, true);
+	harness_key(h, KEY_K, false);
+	harness_key(h, KEY_LEFTSHIFT, false);
+	harness_key(h, KEY_LEFTCTRL, false);
+	harness_roundtrip(h);
+	for (int i = 0; i < 200 && access(path, F_OK) != 0; i++)
+		usleep(10000);
+	usleep(20000);
+	file = fopen(path, "r");
+	CHECK(file != NULL, "the shortcut did not run: %s", strerror(errno));
+	CHECK(fgets(token, sizeof token, file) != NULL, "no launch token");
+	fclose(file);
+	token[strcspn(token, "\n")] = '\0';
+	CHECK(token[0] != '\0', "empty launch token");
+	return strdup(token);
+}
+
 int
 main(int argc, char **argv)
 {
-	struct harness *h = harness_start(argc, argv);
-	struct harness_window *a, *b, *c;
+	char directory[] = "/tmp/polo-activation-XXXXXX";
+	char script[512], action[600];
+	struct harness *h;
+	struct harness_window *a, *b, *c, *d;
+	FILE *file;
 	struct wl_registry *registry;
 	const struct harness_window_info *ia;
 	char *token;
 	int status;
 
+	CHECK(mkdtemp(directory) != NULL, "mkdtemp: %s", strerror(errno));
+	snprintf(script, sizeof script, "%s/launch", directory);
+	file = fopen(script, "w");
+	CHECK(file != NULL, "fopen %s: %s", script, strerror(errno));
+	fprintf(file, "#!/bin/sh\nprintf '%%s\\n' \"$XDG_ACTIVATION_TOKEN\" "
+		      "> %s/token.part && mv %s/token.part %s/token\n",
+		directory, directory, directory);
+	CHECK(fclose(file) == 0, "fclose: %s", strerror(errno));
+	CHECK(chmod(script, 0700) == 0, "chmod: %s", strerror(errno));
+
+	h = harness_start(argc, argv);
 	registry = wl_display_get_registry(h->display);
 	wl_registry_add_listener(registry, &registry_listener, NULL);
 	harness_roundtrip(h);
@@ -152,6 +194,56 @@ main(int argc, char **argv)
 	      "not take focus");
 	free(token);
 	harness_window_destroy(c);
+
+	snprintf(action, sizeof action, "'%s'", script);
+	harness_set_setting(h, "org.mate.control-center.keybinding:"
+			    "/org/mate/desktop/keybindings/custom0/",
+			    "action", action);
+	harness_set_setting(h, "org.mate.control-center.keybinding:"
+			    "/org/mate/desktop/keybindings/custom0/",
+			    "binding", "'<Control><Shift>k'");
+	for (int i = 0; i < 10; i++) {
+		harness_roundtrip(h);
+		usleep(20000);
+	}
+	token = launch_token(h, directory);
+	d = harness_window_create(h, 300, 200, "d");
+	xdg_activation_v1_activate(activation, token, d->surface);
+	harness_roundtrip(h);
+	harness_wait_repaint(h);
+	CHECK(h->keyboard_focus == d->surface,
+	      "a window started by Polo did not take focus");
+	free(token);
+
+	usleep(20000);
+	harness_click(h, harness_window_info(d)->x + 5,
+		      harness_window_info(d)->y + 5);
+	CHECK(h->keyboard_focus == d->surface, "click did not focus d");
+	harness_move_pointer(h, 1015, 760);
+	token = get_token(h, true, d->surface);
+	h->before_map = activate_before_map;
+	h->before_map_data = token;
+	c = harness_window_create(h, 200, 150, "c");
+	CHECK(h->keyboard_focus == c->surface,
+	      "after a window started by Polo, a window started from a click "
+	      "did not take focus");
+	free(token);
+
+	harness_click(h, ia->x + 5, ia->y + 5);
+	CHECK(h->keyboard_focus == a->surface, "click did not focus a again");
+	token = get_token(h, true, a->surface);
+	xdg_activation_v1_activate(activation, token, b->surface);
+	harness_roundtrip(h);
+	harness_wait_repaint(h);
+	CHECK(h->keyboard_focus == b->surface,
+	      "after a window started by Polo, a click token did not focus b");
+	free(token);
+	harness_window_destroy(c);
+	harness_window_destroy(d);
+	snprintf(action, sizeof action, "%s/token", directory);
+	unlink(action);
+	unlink(script);
+	rmdir(directory);
 
 	xdg_activation_v1_destroy(activation);
 	wl_registry_destroy(registry);
