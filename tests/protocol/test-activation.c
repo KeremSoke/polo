@@ -70,6 +70,23 @@ activate_before_map(struct harness *h, struct wl_surface *surface, void *data)
 }
 
 static char *
+get_token_serial(struct harness *h, uint32_t serial, struct wl_surface *surface)
+{
+	struct xdg_activation_token_v1 *token;
+	char *name = NULL;
+
+	token = xdg_activation_v1_get_activation_token(activation);
+	xdg_activation_token_v1_add_listener(token, &token_listener, &name);
+	xdg_activation_token_v1_set_serial(token, serial, h->seat);
+	xdg_activation_token_v1_set_surface(token, surface);
+	xdg_activation_token_v1_commit(token);
+	while (!name)
+		harness_roundtrip(h);
+	xdg_activation_token_v1_destroy(token);
+	return name;
+}
+
+static char *
 get_token(struct harness *h, bool with_serial, struct wl_surface *surface)
 {
 	struct xdg_activation_token_v1 *token;
@@ -122,10 +139,10 @@ main(int argc, char **argv)
 	char directory[] = "/tmp/polo-activation-XXXXXX";
 	char script[512], action[600];
 	struct harness *h;
-	struct harness_window *a, *b, *c, *d;
+	struct harness_window *a, *b, *c, *d, *e;
 	FILE *file;
 	struct wl_registry *registry;
-	const struct harness_window_info *ia;
+	const struct harness_window_info *ia, *ie;
 	char *token;
 	int status;
 
@@ -148,6 +165,17 @@ main(int argc, char **argv)
 	b = harness_window_create(h, 200, 150, "b");
 	a = harness_window_create(h, 600, 400, "a");
 	CHECK(h->keyboard_focus == a->surface, "a not focused after mapping");
+
+	token = get_token_serial(h, 0, a->surface);
+	h->before_map = activate_before_map;
+	h->before_map_data = token;
+	c = harness_window_create(h, 200, 150, "c");
+	CHECK(h->keyboard_focus == c->surface,
+	      "a new window of the focused client, which had no input yet, did "
+	      "not take focus");
+	free(token);
+	harness_window_destroy(c);
+	CHECK(h->keyboard_focus == a->surface, "a not focused again");
 
 	token = get_token(h, false, a->surface);
 	xdg_activation_v1_activate(activation, token, b->surface);
@@ -240,6 +268,31 @@ main(int argc, char **argv)
 	free(token);
 	harness_window_destroy(c);
 	harness_window_destroy(d);
+
+	e = harness_window_create_decorated(h, 300, 200, "e");
+	ie = harness_window_info(e);
+	harness_click(h, ie->x + 50, ie->y + 50);
+	CHECK(h->keyboard_focus == e->surface, "click did not focus e");
+	usleep(20000);
+	harness_move_pointer(h, ie->x + 40, ie->y - 8);
+	harness_button(h, BTN_LEFT, true);
+	for (int i = 1; i <= 4; i++)
+		harness_move_pointer(h, ie->x + 40 + 10 * i, ie->y - 8 + 5 * i);
+	harness_button(h, BTN_LEFT, false);
+	harness_roundtrip(h);
+	harness_wait_repaint(h);
+	CHECK(h->keyboard_focus == e->surface, "the drag took focus from e");
+	harness_move_pointer(h, 1015, 760);
+	token = get_token(h, true, e->surface);
+	h->before_map = activate_before_map;
+	h->before_map_data = token;
+	c = harness_window_create(h, 200, 150, "c");
+	CHECK(h->keyboard_focus == c->surface,
+	      "a new window of the focused client did not take focus after a "
+	      "titlebar drag");
+	free(token);
+	harness_window_destroy(c);
+	harness_window_destroy(e);
 	snprintf(action, sizeof action, "%s/token", directory);
 	unlink(action);
 	unlink(script);

@@ -222,11 +222,20 @@ namespace Polo.Shell {
         }
 
         private string? on_activation_mint (Backend.ActivationRequest request) {
-            var token = activation_tokens.mint (request.input_valid, request.input_time_msec,
-                                                server.get_time_msec ());
+            bool valid = request.input_valid;
+            int64 time = request.input_time_msec;
+            if (request.surface_focused) {
+                valid = true;
+                time = int64.max (time, model.last_user_time);
+                if (time == 0) {
+                    time = server.get_time_msec ();
+                }
+            }
+            var token = activation_tokens.mint (valid, time, server.get_time_msec ());
             Logging.scope (LogDomain.POLICY).debug ("activation token for %s: %s",
                                                     request.app_id ?? "?",
-                                                    request.input_valid ? "from input" : "worthless");
+                                                    request.surface_focused ? "from the focused client"
+                                                    : valid ? "from input" : "worthless");
             return token;
         }
 
