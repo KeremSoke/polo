@@ -48,4 +48,5 @@ diff_files =
   weston/0041-drm-keep-planes-of-outputs-outside-recovery-commit.patch,
   weston/0042-desktop-keep-focus-moved-during-popup-grab.patch,
   weston/0043-pointer-clamp-fractional-edges.patch,
-  weston/0044-desktop-constrain-popups-in-parent-geometry.patch
+  weston/0044-desktop-constrain-popups-in-parent-geometry.patch,
+  weston/0045-buffer-keep-shm-readable-after-client-destroy.patch

@@ -188,6 +188,20 @@ test('switcher-subsurface-gl', switcher_subsurface_exe,
   suite: 'protocol',
   timeout: 60,
 )
+shm_destroyed_buffer_exe = executable('test-shm-destroyed-buffer', 'test-shm-destroyed-buffer.c',
+                                      dependencies: harness_dep)
+test('shm-destroyed-buffer', shm_destroyed_buffer_exe,
+  args: [polo_exe],
+  env: protocol_test_env,
+  suite: 'protocol',
+  timeout: 60,
+)
+test('shm-destroyed-buffer-gl', shm_destroyed_buffer_exe,
+  args: [polo_exe, 'gl'],
+  env: protocol_test_env,
+  suite: 'protocol',
+  timeout: 60,
+)
 test('workspace-switcher', executable('test-workspace-switcher', 'test-workspace-switcher.c', dependencies: harness_dep),
   args: [polo_exe, fake_shell_ui],
   env: protocol_test_env,

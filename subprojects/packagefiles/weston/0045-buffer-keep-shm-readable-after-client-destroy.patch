@@ -1,0 +1,51 @@
+--- a/libweston/compositor.c
++++ b/libweston/compositor.c
+@@ -3042,6 +3042,9 @@
+ 	weston_surface_unref(surface);
+ }
+ 
++#define WESTON_HAVE_SHM_BUFFER_REF \
++	(WAYLAND_VERSION_MAJOR > 1 || WAYLAND_VERSION_MINOR >= 24)
++
+ static void
+ weston_buffer_destroy(struct weston_buffer *buffer)
+ {
+@@ -3049,6 +3052,11 @@
+ 	assert(buffer->busy_count == 0);
+ 	assert(buffer->passive_count == 0);
+ 
++#if WESTON_HAVE_SHM_BUFFER_REF
++	if (buffer->type == WESTON_BUFFER_SHM && buffer->shm_buffer)
++		wl_shm_buffer_unref(buffer->shm_buffer);
++#endif
++
+ 	wl_signal_emit_mutable(&buffer->destroy_signal, buffer);
+ 	free(buffer->format_modifier_name);
+ 	free(buffer);
+@@ -3064,11 +3072,14 @@
+ 		container_of(listener, struct weston_buffer, destroy_listener);
+ 
+ 	buffer->resource = NULL;
+-	/* wayland-server will destroy the SHM/dmabuf/legacy wl_buffer after we
+-	 * return. */
++	/* wayland-server will destroy the dmabuf/legacy wl_buffer after we
++	 * return. With wl_shm_buffer_ref() the SHM buffer stays readable, so
++	 * a buffer the client destroyed before we uploaded it still shows. */
+ 	switch (buffer->type) {
+ 	case WESTON_BUFFER_SHM:
++#if !WESTON_HAVE_SHM_BUFFER_REF
+ 		buffer->shm_buffer = NULL;
++#endif
+ 		break;
+ 	case WESTON_BUFFER_DMABUF:
+ 		buffer->dmabuf = NULL;
+@@ -3127,6 +3138,9 @@
+ 
+ 		if (!buffer->pixel_format || buffer->pixel_format->hide_from_clients)
+ 			goto fail;
++#if WESTON_HAVE_SHM_BUFFER_REF
++		buffer->shm_buffer = wl_shm_buffer_ref(shm);
++#endif
+ 	} else if ((dmabuf = linux_dmabuf_buffer_get(ec, buffer->resource))) {
+ 		buffer->type = WESTON_BUFFER_DMABUF;
+ 		buffer->dmabuf = dmabuf;
