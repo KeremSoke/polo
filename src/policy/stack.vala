@@ -451,7 +451,8 @@ namespace Polo.Policy {
                         (!must_be_at_point || window_contains_point (window, root_x, root_y))) {
                         transient_parent = window;
                     }
-                    if (topmost_in_group == null && not_this_one_group != 0 && not_this_one_group == group_id (window) &&
+                    if (topmost_in_group == null && not_this_one_group != 0 &&
+                        not_this_one_group == group_id (window) &&
                         (!must_be_at_point || window_contains_point (window, root_x, root_y))) {
                         topmost_in_group = window;
                     }
