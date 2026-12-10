@@ -2,7 +2,8 @@
  * Copyright 2026 Kerem Soke
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Closing windows: orphaned transients and the per-workspace MRU lists.
+ * Closing windows: orphaned transients, the per-workspace MRU lists and
+ * the window that takes focus.
  */
 
 using Polo;
@@ -97,9 +98,33 @@ void test_mru () {
     assert (mru (model, 0) == "a");
 }
 
+void test_focus_after_close () {
+    var model = new_model ();
+    var old_terminal = map (model, "old terminal");
+    old_terminal.group = 7;
+    var browser = map (model, "browser");
+    browser.group = 9;
+    var terminal = map (model, "terminal");
+    terminal.group = 7;
+    model.focus (terminal);
+    assert (model.focused == terminal);
+
+    model.minimize (terminal, false);
+    assert (model.focused == old_terminal);
+
+    model.unminimize (terminal, false);
+    model.raise (terminal);
+    model.focus (terminal);
+    model.raise (browser);
+    model.raise (terminal);
+    model.unmanage (terminal);
+    assert (model.focused == browser);
+}
+
 int main (string[] args) {
     Test.init (ref args);
     Test.add_func ("/unmanage/orphans", test_orphans);
     Test.add_func ("/unmanage/mru", test_mru);
+    Test.add_func ("/unmanage/focus-after-close", test_focus_after_close);
     return Test.run ();
 }

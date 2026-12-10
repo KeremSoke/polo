@@ -98,6 +98,7 @@ namespace Polo {
         public weak Window? transient_for { get; set; }
         /* WM_TRANSIENT_FOR names the root window: transient for its whole group. */
         public bool transient_parent_is_root_window = false;
+        public bool unmanaging = false;
         /* Marco stack_position; -1 when not in the stack. */
         public int stack_position = -1;
         /* placement-mode manual: start a keyboard move once focused. */

@@ -424,7 +424,8 @@ namespace Polo.Policy {
         /*
          * get_default_focus_window (): the topmost focusable window,
          * preferring the transient parent of not_this_one, then the top
-         * window of its group, then anything but a dock, then a dock.
+         * window of its group unless it is going away, then anything but
+         * a dock, then a dock.
          * workspace -1 means any workspace.
          */
         public Window? get_default_focus_window (int workspace, Window? not_this_one,
@@ -434,7 +435,7 @@ namespace Polo.Policy {
             Window? transient_parent = null;
             Window? topmost_in_group = null;
             Window? topmost_overall = null;
-            uint64 not_this_one_group = not_this_one != null ? group_id (not_this_one) : 0;
+            uint64 not_this_one_group = not_this_one != null && !not_this_one.unmanaging ? group_id (not_this_one) : 0;
 
             foreach (var window in sorted) {
                 if (window == not_this_one || window.has_state (WindowState.MINIMIZED) ||
@@ -450,7 +451,7 @@ namespace Polo.Policy {
                         (!must_be_at_point || window_contains_point (window, root_x, root_y))) {
                         transient_parent = window;
                     }
-                    if (topmost_in_group == null && not_this_one_group == group_id (window) &&
+                    if (topmost_in_group == null && not_this_one_group != 0 && not_this_one_group == group_id (window) &&
                         (!must_be_at_point || window_contains_point (window, root_x, root_y))) {
                         topmost_in_group = window;
                     }

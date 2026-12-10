@@ -775,6 +775,7 @@ namespace Polo.Policy {
         }
 
         public void unmanage (Window window) {
+            window.unmanaging = true;
             window_unmanaged (window);
             bool had_focus = focused == window;
             window.set_state_flags (WindowState.MAPPED, false);
