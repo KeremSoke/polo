@@ -181,6 +181,41 @@ test_open_close(struct harness *h)
 }
 
 static void
+test_surface_reused(struct harness *h)
+{
+	harness_set_setting(h, "org.mate.polo.effects", "close-animation",
+			    "'fade'");
+	struct harness_window *window = open_window(h, "reused", false);
+
+	pause_ms(h, 2300);
+	harness_window_renew(window, WIDTH / 2, HEIGHT / 2, "reused again");
+	const struct harness_window_info *info = harness_window_info(window);
+	int x = info->x, y = info->y, width, height, outside = 0;
+
+	pause_ms(h, 300);
+	uint32_t *pixels = harness_capture(h, &width, &height);
+	CHECK(pixels && width == screen_width && height == screen_height,
+	      "cannot capture");
+	for (int i = 0; i < width * height; i++) {
+		int px = i % width, py = i / width;
+
+		if (px >= x && px < x + WIDTH / 2 && py >= y &&
+		    py < y + HEIGHT / 2)
+			continue;
+		outside += (pixels[i] & 0xffffff) != (baseline[i] & 0xffffff);
+	}
+	free(pixels);
+	CHECK(outside == 0,
+	      "the closed window still fades where it was, showing the "
+	      "surface's new content: %d pixels",
+	      outside);
+	harness_window_destroy(window);
+	harness_set_setting(h, "org.mate.polo.effects", "close-animation",
+			    "'none'");
+	settle(h, "a reused surface");
+}
+
+static void
 test_surface_first(struct harness *h)
 {
 	harness_set_setting(h, "org.mate.polo.effects", "close-animation",
@@ -352,6 +387,7 @@ main(int argc, char **argv)
 	} else {
 		test_open_close(h);
 		test_surface_first(h);
+		test_surface_reused(h);
 		test_zap_spin(h);
 		test_animations_off(h);
 	}

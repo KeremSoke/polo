@@ -29,6 +29,8 @@ struct _PoloBackendView {
 	struct weston_transform scale;
 	struct weston_transform effect;
 	struct weston_surface *ghost_surface;
+	struct wl_listener ghost_commit_listener;
+	struct weston_buffer *ghost_buffer;
 	GPtrArray *children;
 };
 
@@ -189,6 +191,45 @@ polo_backend_view_place(PoloBackendView *view, double x, double y, double scale)
 	weston_view_schedule_repaint(v);
 }
 
+static void
+drop_owned_view(PoloBackendView *self)
+{
+	struct weston_view *view = self->view;
+
+	if (!view)
+		return;
+	if (self->scaled)
+		weston_view_remove_transform(view, &self->scale);
+	if (self->effect_transformed)
+		weston_view_remove_transform(view, &self->effect);
+	polo_backend_view_destroy(self);
+	weston_view_destroy(view);
+}
+
+static void
+release_ghost_surface(PoloBackendView *self)
+{
+	if (!self->ghost_surface)
+		return;
+	wl_list_remove(&self->ghost_commit_listener.link);
+	weston_surface_unref(self->ghost_surface);
+	self->ghost_surface = NULL;
+}
+
+static void
+ghost_surface_committed(struct wl_listener *listener, void *data)
+{
+	PoloBackendView *self =
+		wl_container_of(listener, self, ghost_commit_listener);
+
+	if (self->ghost_surface->buffer_ref.buffer == self->ghost_buffer)
+		return;
+	g_object_ref(self);
+	drop_owned_view(self);
+	release_ghost_surface(self);
+	g_object_unref(self);
+}
+
 PoloBackendView *
 polo_backend_view_ghost(PoloBackendView *source)
 {
@@ -218,6 +259,9 @@ polo_backend_view_ghost(PoloBackendView *source)
 	ghost = polo_backend_view_new(source->server, view, NULL);
 	ghost->owned = TRUE;
 	ghost->ghost_surface = weston_surface_ref(surface);
+	ghost->ghost_buffer = surface->buffer_ref.buffer;
+	ghost->ghost_commit_listener.notify = ghost_surface_committed;
+	wl_signal_add(&surface->commit_signal, &ghost->ghost_commit_listener);
 	weston_view_schedule_repaint(view);
 	return ghost;
 }
@@ -413,21 +457,13 @@ polo_backend_view_dispose(GObject *object)
 	PoloBackendView *self = POLO_BACKEND_VIEW(object);
 	struct weston_view *view = self->view;
 
-	if (self->owned && view) {
-		if (self->scaled)
-			weston_view_remove_transform(view, &self->scale);
-		if (self->effect_transformed)
-			weston_view_remove_transform(view, &self->effect);
-		polo_backend_view_destroy(self);
-		weston_view_destroy(view);
+	if (self->owned) {
+		drop_owned_view(self);
 	} else if (view && self->effect_transformed) {
 		drop_effect_transform(self);
 		weston_view_update_transform(view);
 	}
-	if (self->ghost_surface) {
-		weston_surface_unref(self->ghost_surface);
-		self->ghost_surface = NULL;
-	}
+	release_ghost_surface(self);
 	g_clear_pointer(&self->children, g_ptr_array_unref);
 	G_OBJECT_CLASS(polo_backend_view_parent_class)->dispose(object);
 }

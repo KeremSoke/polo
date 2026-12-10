@@ -1093,6 +1093,28 @@ harness_window_remap(struct harness_window *w, int width, int height)
 }
 
 void
+harness_window_renew(struct harness_window *w, int width, int height,
+		     const char *title)
+{
+	if (w->decoration) {
+		zxdg_toplevel_decoration_v1_destroy(w->decoration);
+		w->decoration = NULL;
+	}
+	xdg_toplevel_destroy(w->xdg_toplevel);
+	xdg_surface_destroy(w->xdg_surface);
+	harness_roundtrip(w->harness);
+	harness_window_unmap(w);
+	w->xdg_surface =
+		xdg_wm_base_get_xdg_surface(w->harness->wm_base, w->surface);
+	xdg_surface_add_listener(w->xdg_surface, &xdg_surface_listener, w);
+	w->xdg_toplevel = xdg_surface_get_toplevel(w->xdg_surface);
+	xdg_toplevel_add_listener(w->xdg_toplevel, &toplevel_listener, w);
+	xdg_toplevel_set_title(w->xdg_toplevel, title);
+	xdg_toplevel_set_app_id(w->xdg_toplevel, "org.mate.PoloTest");
+	harness_window_remap(w, width, height);
+}
+
+void
 harness_window_close(struct harness_window *w)
 {
 	struct harness *h = w->harness;

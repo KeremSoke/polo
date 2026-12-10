@@ -237,6 +237,11 @@ harness_window_unmap(struct harness_window *w);
 void
 harness_window_remap(struct harness_window *w, int width, int height);
 
+/* Destroy the toplevel and map a new one on the same wl_surface. */
+void
+harness_window_renew(struct harness_window *w, int width, int height,
+		     const char *title);
+
 /* Ask Polo for its model of the window (fills w->info). */
 const struct harness_window_info *
 harness_window_info(struct harness_window *w);
