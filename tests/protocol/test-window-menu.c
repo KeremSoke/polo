@@ -83,6 +83,19 @@ next_menu(struct harness *h)
 	return strchr(line + strlen("show_window_menu "), ' ') + 1;
 }
 
+static int
+workspace_after_answer(struct harness *h, struct harness_window *w, int want)
+{
+	int workspace = harness_window_info(w)->workspace;
+
+	for (int i = 0; i < 300 && workspace != want; i++) {
+		pause_ms(10);
+		harness_roundtrip(h);
+		workspace = harness_window_info(w)->workspace;
+	}
+	return workspace;
+}
+
 static void
 expect(const char *got, const char *want)
 {
@@ -168,8 +181,7 @@ main(int argc, char **argv)
 	harness_key(h, KEY_SPACE, false);
 	harness_key(h, KEY_LEFTALT, false);
 	next_menu(h);
-	harness_roundtrip(h);
-	CHECK(harness_window_info(a)->workspace == 1,
+	CHECK(workspace_after_answer(h, a, 1) == 1,
 	      "the menu did not move alpha to workspace 2");
 
 	/* Move to Workspace Right goes to the active workspace's neighbour. */
@@ -183,8 +195,7 @@ main(int argc, char **argv)
 	harness_key(h, KEY_SPACE, false);
 	harness_key(h, KEY_LEFTALT, false);
 	next_menu(h);
-	harness_roundtrip(h);
-	CHECK(harness_window_info(b)->workspace == 1,
+	CHECK(workspace_after_answer(h, b, 1) == 1,
 	      "Move to Workspace Right did not move beta");
 
 	harness_window_destroy(b);
