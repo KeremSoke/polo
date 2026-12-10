@@ -5,7 +5,7 @@
 %global __requires_exclude ^libweston-16\\.so.*$
 
 Name:           polo
-Version:        1.2.0
+Version:        1.2.1
 Release:        1%{?dist}
 Summary:        Wayland compositor and session for the MATE desktop
 
@@ -128,6 +128,10 @@ dconf update &>/dev/null || :
 %{_mandir}/man7/polo-session.7*
 
 %changelog
+* Thu Dec 10 2026 Kerem Soke - 1.2.1-1
+- mate-settings-daemon and mate-power-manager run on Wayland
+- Fixes for focus and activation, X11 resizing, Qt resize flicker, menus, frames and animations
+
 * Mon Nov 30 2026 Kerem Soke - 1.2.0-1
 - Global menus and mate-session-manager running the session through Polo
 - Weston 16.0.2

@@ -6,6 +6,37 @@ settings it reads, the session D-Bus interfaces, the Wayland protocols it
 offers, the command line and the installed files. The private libweston is not
 part of it.
 
+## 1.2.1 — 2026-12-10
+
+### Changed
+- mate-settings-daemon and mate-power-manager run on Wayland. Only
+  mate-screensaver is started under X by default (`x11-components`).
+
+### Fixed
+- New windows could stop getting focus, and activations only asked for
+  attention, after a program started by Polo or an X11 program activated
+  itself. Programs that already have focus, such as Terminator opening a
+  window through its D-Bus server, may activate their new windows.
+- Closing a window focuses the window under it, not another window of the
+  same program.
+- Show desktop no longer raises a hidden window.
+- Resizing an X11 window from its left or top edge no longer moves the other
+  edge.
+- Qt windows no longer flicker while they resize.
+- The close animation no longer shows a new window when the program reuses
+  the closed window's surface.
+- A dialog stays over its window after that window is minimized and restored.
+- Window frames and shadows keep up with a window while it resizes.
+- Submenus open against their menu, and the window menu no longer opens lower
+  by the panel's height.
+- The frame cursor comes back when a window menu closes, and a popup no
+  longer keeps a stale cursor.
+- Fullscreen windows go to the monitor they ask for.
+- The pointer stays inside a panel at the screen's edge with fractional
+  scaling.
+- Squeezimize no longer slides past its task-bar button.
+- Switcher thumbnails include a window's subsurfaces.
+
 ## 1.2.0 — 2026-11-30
 
 ### Added
