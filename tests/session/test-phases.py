@@ -262,9 +262,11 @@ def x11_defaults():
     source = os.path.dirname(os.path.abspath(__file__)) + "/../../data/org.mate.polo.gschema.xml"
     with open(source) as f:
         text = f.read()
-    for name in ("mate-settings-daemon", "mate-power-manager", "mate-screensaver"):
-        check(text.count(f"'{name}'") >= 1 and
-              f"'{name}'" in text[text.index('"x11-components"'):], f"{name} needs X by default")
+    key = text[text.index('"x11-components"'):]
+    key = key[:key.index("</key>")]
+    check("'mate-screensaver'" in key, "mate-screensaver needs X by default")
+    for name in ("mate-settings-daemon", "mate-power-manager"):
+        check(f"'{name}'" not in key, f"{name} is sent to X by default")
 
 
 def required_and_allowed_program():

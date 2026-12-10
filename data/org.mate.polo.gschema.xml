@@ -70,7 +70,7 @@
       <description>Absolute paths of programs that may use privileged protocols although D-Bus, not Polo, starts them, such as the portal backend, the notification daemon, the display, appearance and mouse preferences, the settings daemon, the file manager and the screenshot tool. A program counts only while its file is owned by root and writable by nobody else.</description>
     </key>
     <key name="x11-components" type="as">
-      <default>['mate-settings-daemon', 'mate-power-manager', 'mate-screensaver']</default>
+      <default>['mate-screensaver']</default>
       <summary>Session components that need X</summary>
       <description>Desktop ids or program names started with GDK_BACKEND=x11, because they call X directly.</description>
     </key>
