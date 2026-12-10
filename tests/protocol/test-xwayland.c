@@ -2653,6 +2653,85 @@ test_primary(int argc, char **argv)
 	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
 }
 
+static bool
+last_size(int *width, int *height)
+{
+	char line[128];
+	bool found = false;
+	FILE *file = fopen(log_path, "r");
+
+	if (!file)
+		return false;
+	while (fgets(line, sizeof line, file))
+		if (sscanf(line, "size %dx%d", width, height) == 2)
+			found = true;
+	fclose(file);
+	return found;
+}
+
+static void
+test_left_edge_resize(int argc, char **argv)
+{
+	char xauth[512];
+	int x, y, width, height, end_x, end_y, end_width, end_height;
+
+	setenv("POLO_XWAYLAND", "eager", 1);
+	struct harness *h = harness_start(argc, argv);
+	struct wl_registry *registry = wl_display_get_registry(h->display);
+
+	wl_registry_add_listener(registry, &registry_listener, NULL);
+	harness_roundtrip(h);
+	wait_xwayland(h, true);
+	pause_ms(h, 500);
+	int display = x_display(h);
+
+	find_xauth(h, xauth, sizeof xauth);
+	start_log();
+	pid_t client = start_x_client(display, argv[2], true, xauth);
+
+	wait_for_line(h, "focus");
+	pause_ms(h, 300);
+	CHECK(last_position(&x, &y) && last_size(&width, &height),
+	      "the X client reported no geometry");
+
+	harness_move_pointer(h, x - 2, y + 40);
+	pause_ms(h, 100);
+	harness_button(h, BTN_LEFT, true);
+	pause_ms(h, 100);
+	for (int i = 1; i <= 60; i++) {
+		harness_move_pointer(h, x - 2 - 3 * i, y + 40);
+		harness_roundtrip(h);
+	}
+	pause_ms(h, 500);
+	CHECK(last_position(&end_x, &end_y) && last_size(&end_width, &end_height),
+	      "the X client reported no geometry");
+	CHECK(end_width > width + 100,
+	      "dragging the left edge did not widen the window: %d, was %d",
+	      end_width, width);
+	CHECK(end_x + end_width == x + width,
+	      "the right edge moved from %d to %d while dragging the left edge",
+	      x + width, end_x + end_width);
+
+	for (int i = 59; i >= 0; i--) {
+		harness_move_pointer(h, x - 2 - 3 * i, y + 40);
+		harness_roundtrip(h);
+	}
+	pause_ms(h, 500);
+	harness_button(h, BTN_LEFT, false);
+	pause_ms(h, 300);
+	CHECK(last_position(&end_x, &end_y) && last_size(&end_width, &end_height),
+	      "the X client reported no geometry");
+	CHECK(end_x + end_width == x + width,
+	      "the right edge moved from %d to %d while dragging the left edge back",
+	      x + width, end_x + end_width);
+
+	stop_client(client);
+	unlink(log_path);
+	weston_capture_v1_destroy(capture);
+	wl_registry_destroy(registry);
+	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
+}
+
 static void
 test_keyboard_grab(int argc, char **argv)
 {
@@ -2921,6 +3000,7 @@ main(int argc, char **argv)
 	test_primary(argc, argv);
 	test_randr_primary(argc, argv);
 	test_keyboard_grab(argc, argv);
+	test_left_edge_resize(argc, argv);
 	test_close_animation(argc, argv);
 
 	setenv("POLO_XWAYLAND", "lazy", 1);

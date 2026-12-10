@@ -26,6 +26,7 @@ namespace Polo.Shell {
         private int inset_right = 0;
         private int inset_top = 0;
         private int inset_bottom = 0;
+        private int[]? last_hints = null;
 
         public X11Window (Desktop desktop, Backend.Toplevel toplevel, Xwm.XWindow xwindow) {
             Object (toplevel: toplevel, xwindow: xwindow);
@@ -608,6 +609,13 @@ namespace Polo.Shell {
             hints.min_aspect.y = min_y;
             hints.max_aspect.x = max_x;
             hints.max_aspect.y = max_y;
+            int[] raw = { (int) hints.flags, hints.min_width, hints.min_height, hints.max_width, hints.max_height,
+                          hints.width_inc, hints.height_inc, hints.base_width, hints.base_height, gravity,
+                          min_x, min_y, max_x, max_y };
+            if (last_hints != null && Memory.cmp (last_hints, raw, raw.length * sizeof (int)) == 0) {
+                return;
+            }
+            last_hints = raw;
             desktop.model.set_size_hints (window, hints);
         }
 
