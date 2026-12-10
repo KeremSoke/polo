@@ -128,6 +128,23 @@ find(struct harness *h, int output, uint32_t colour)
 	return s;
 }
 
+static struct spot
+thumb(struct harness *h, uint32_t colour)
+{
+	struct spot last = find(h, -1, colour), now = last;
+
+	for (int i = 0; i < 150; i++) {
+		pause_ms(h, 20);
+		now = find(h, -1, colour);
+		if (now.count > 0 && now.count == last.count &&
+		    now.x == last.x && now.y == last.y)
+			break;
+		last = now;
+	}
+	CHECK(now.count > 0, "no thumbnail of colour %06x", colour);
+	return now;
+}
+
 static uint32_t
 corner(struct harness *h, int output)
 {
@@ -259,7 +276,7 @@ test_single(struct harness *h)
 	CHECK(focused(h, c), "Escape moved the focus");
 
 	chord(h, false, KEY_W);
-	sa = find(h, -1, RED);
+	sa = thumb(h, RED);
 	click_at(h, sa.x, sa.y, BTN_LEFT);
 	CHECK(logged_since(mark, "scale: picked a"),
 	      "the click picked nothing");
@@ -310,14 +327,14 @@ test_single(struct harness *h)
 	escape(h);
 	harness_set_setting(h, SCALE, "minimized", "'show'");
 	chord(h, false, KEY_W);
-	sb = find(h, -1, GREEN);
+	sb = thumb(h, GREEN);
 	click_at(h, sb.x, sb.y, BTN_LEFT);
 	CHECK(!(harness_window_info(b)->state & STATE_MINIMIZED),
 	      "picking the minimized window left it minimized");
 	CHECK(focused(h, b), "the minimized window was not focused");
 
 	chord(h, false, KEY_W);
-	sa = find(h, -1, RED);
+	sa = thumb(h, RED);
 	click_at(h, sa.x, sa.y, BTN_MIDDLE);
 	CHECK(a->close_requested, "a middle click did not close the window");
 	escape(h);
@@ -338,7 +355,7 @@ test_single(struct harness *h)
 	CHECK(logged_since(mark,
 			   "scale: all-workspaces on 1 screens, 3 windows"),
 	      "Super+Shift+W did not switch to every workspace in place");
-	sb = find(h, -1, GREEN);
+	sb = thumb(h, GREEN);
 	CHECK(sb.count > 0, "the other workspace's window is not shown");
 	click_at(h, sb.x, sb.y, BTN_LEFT);
 	CHECK(focused(h, b), "picking b did not focus it");
@@ -346,7 +363,7 @@ test_single(struct harness *h)
 
 	harness_set_setting(h, SCALE, "other-workspace", "'bring'");
 	chord(h, true, KEY_W);
-	sa = find(h, -1, RED);
+	sa = thumb(h, RED);
 	click_at(h, sa.x, sa.y, BTN_LEFT);
 	CHECK(harness_window_info(a)->workspace == 1,
 	      "bring did not move a here");
@@ -418,13 +435,13 @@ test_single(struct harness *h)
 
 	harness_set_setting(h, SCALE, "empty-click", "'close'");
 	chord(h, false, KEY_W);
-	sa = find(h, -1, RED);
+	sa = thumb(h, RED);
 	click_at(h, sa.x, sa.y, BTN_LEFT);
 	CHECK(focused(h, a), "picking after show desktop did not focus a");
 	CHECK(harness_window_info(b)->state & STATE_MINIMIZED,
 	      "leaving show desktop did not minimize the others");
 	chord(h, false, KEY_W);
-	sb = find(h, -1, GREEN);
+	sb = thumb(h, GREEN);
 	click_at(h, sb.x, sb.y, BTN_LEFT);
 	CHECK(focused(h, b), "b did not come back");
 
@@ -475,7 +492,7 @@ test_screens(struct harness *h)
 	CHECK(corner(h, 0) == BACKDROP && corner(h, 1) == BACKDROP,
 	      "a screen has no backdrop");
 
-	struct spot sa = find(h, -1, RED);
+	struct spot sa = thumb(h, RED);
 
 	polo_test_v1_move_pointer(h->test, sa.x, sa.y);
 	harness_roundtrip(h);
