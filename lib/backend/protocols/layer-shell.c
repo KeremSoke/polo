@@ -44,6 +44,7 @@ struct polo_layer_popup {
 	struct wl_listener commit_listener;
 	struct wl_listener surface_destroy_listener;
 	struct wl_listener view_destroy_listener;
+	struct wl_listener role_destroy_listener;
 
 	struct wl_list link;
 	double offset_x, offset_y; /* raw positioner geometry */
@@ -121,6 +122,9 @@ struct _PoloBackendLayerSurface {
 static void
 layer_surface_teardown(struct polo_layer_surface *impl);
 
+static bool
+layer_popup_forget_if_gone(struct polo_layer_popup *popup);
+
 static void
 layer_popup_try_release(struct polo_layer_popup *popup)
 {
@@ -128,6 +132,7 @@ layer_popup_try_release(struct polo_layer_popup *popup)
 	    popup->desktop_surface == NULL) {
 		popup->released = true;
 		wl_list_remove(&popup->link);
+		wl_list_remove(&popup->role_destroy_listener.link);
 		free(popup);
 	}
 }
@@ -178,6 +183,8 @@ layer_popup_committed(struct wl_listener *listener, void *data)
 	struct polo_layer_popup *popup =
 		wl_container_of(listener, popup, commit_listener);
 
+	if (layer_popup_forget_if_gone(popup))
+		return;
 	if (!popup->view || !popup->parent || !popup->parent->view)
 		return;
 
@@ -199,6 +206,53 @@ layer_popup_surface_destroyed(struct wl_listener *listener, void *data)
 	layer_popup_try_release(popup);
 }
 
+/* libweston-desktop frees the desktop surface with its xdg_popup or
+ * xdg_surface but leaves a view without a parent, as this one, and the
+ * wl_surface to their owners. */
+static void
+layer_popup_forget(struct polo_layer_popup *popup)
+{
+	struct weston_view *view = popup->view;
+
+	wl_list_remove(&popup->role_destroy_listener.link);
+	wl_list_init(&popup->role_destroy_listener.link);
+	wl_list_remove(&popup->link);
+	wl_list_init(&popup->link);
+	popup->parent = NULL;
+	if (popup->surface) {
+		wl_list_remove(&popup->commit_listener.link);
+		wl_list_remove(&popup->surface_destroy_listener.link);
+		popup->surface = NULL;
+	}
+	if (view)
+		weston_desktop_surface_unlink_view(view);
+	popup->desktop_surface = NULL;
+	if (view)
+		weston_view_destroy(view);
+	else
+		layer_popup_try_release(popup);
+}
+
+static void
+layer_popup_role_destroyed(struct wl_listener *listener, void *data)
+{
+	struct polo_layer_popup *popup =
+		wl_container_of(listener, popup, role_destroy_listener);
+
+	layer_popup_forget(popup);
+}
+
+static bool
+layer_popup_forget_if_gone(struct polo_layer_popup *popup)
+{
+	if (popup->surface && popup->desktop_surface &&
+	    weston_surface_get_desktop_surface(popup->surface) ==
+		    popup->desktop_surface)
+		return false;
+	layer_popup_forget(popup);
+	return true;
+}
+
 static void
 layer_popup_view_destroyed(struct wl_listener *listener, void *data)
 {
@@ -213,7 +267,8 @@ layer_popup_view_destroyed(struct wl_listener *listener, void *data)
 
 static void
 layer_popup_create(struct polo_layer_surface *impl,
-		   struct weston_desktop_surface *desktop_surface)
+		   struct weston_desktop_surface *desktop_surface,
+		   struct wl_resource *popup_resource)
 {
 	struct polo_layer_popup *popup = zalloc(sizeof *popup);
 	struct weston_surface *surface =
@@ -238,6 +293,9 @@ layer_popup_create(struct polo_layer_surface *impl,
 		wl_signal_add(&popup->view->destroy_signal,
 			      &popup->view_destroy_listener);
 	}
+	popup->role_destroy_listener.notify = layer_popup_role_destroyed;
+	wl_resource_add_destroy_listener(popup_resource,
+					 &popup->role_destroy_listener);
 
 	wl_list_insert(&impl->popup_list, &popup->link);
 	g_signal_emit(impl->handle, signals[SIGNAL_NEW_POPUP], 0,
@@ -253,6 +311,8 @@ layer_surface_dismiss_popups(struct polo_layer_surface *impl)
 
 	wl_list_for_each_safe(popup, tmp, &impl->popup_list, link)
 	{
+		if (layer_popup_forget_if_gone(popup))
+			continue;
 		popup->parent = NULL;
 		wl_list_remove(&popup->link);
 		wl_list_init(&popup->link);
@@ -264,10 +324,13 @@ layer_surface_dismiss_popups(struct polo_layer_surface *impl)
 static void
 layer_surface_reposition_popups(struct polo_layer_surface *impl)
 {
-	struct polo_layer_popup *popup;
+	struct polo_layer_popup *popup, *tmp;
 
-	wl_list_for_each(popup, &impl->popup_list, link)
-		layer_popup_reposition(popup);
+	wl_list_for_each_safe(popup, tmp, &impl->popup_list, link)
+	{
+		if (!layer_popup_forget_if_gone(popup))
+			layer_popup_reposition(popup);
+	}
 }
 
 static void
@@ -522,7 +585,7 @@ layer_surface_protocol_get_popup(struct wl_client *client,
 			goto invalid;
 	}
 
-	layer_popup_create(impl, desktop_surface);
+	layer_popup_create(impl, desktop_surface, popup_resource);
 	weston_desktop_surface_set_popup_constraint_parent(desktop_surface,
 							   impl->surface);
 	return;

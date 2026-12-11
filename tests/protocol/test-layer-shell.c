@@ -903,6 +903,49 @@ test_popups(struct harness *h)
 	layer_surface_destroy(s);
 }
 
+/* A client may destroy a popup's role, even its xdg_surface before its
+ * xdg_popup, and keep the wl_surface: the layer surface moving and closing
+ * afterwards must not reach for the gone popup. */
+static void
+popup_role_destroyed_first(struct harness *h, bool xdg_surface_first)
+{
+	struct layer_surface *s = layer_surface_create(
+		h, "role-first", LAYER_TOP, NULL, ANCHOR_TOP | ANCHOR_LEFT, -1,
+		-1, -1, -1, -1, -1, KBD_NONE, 200, 100);
+	struct popup *p = popup_create(h, s, 50, 25, 120, 60);
+
+	if (xdg_surface_first) {
+		xdg_surface_destroy(p->xdg_surface);
+		harness_roundtrip(h);
+		zwlr_layer_surface_v1_set_margin(s->layer_surface, 10, 0, 0, 10);
+		wl_surface_commit(s->surface);
+		harness_roundtrip(h);
+		xdg_popup_destroy(p->xdg_popup);
+	} else {
+		xdg_popup_destroy(p->xdg_popup);
+		xdg_surface_destroy(p->xdg_surface);
+		harness_roundtrip(h);
+		zwlr_layer_surface_v1_set_margin(s->layer_surface, 10, 0, 0, 10);
+		wl_surface_commit(s->surface);
+	}
+	harness_roundtrip(h);
+	harness_move_pointer(h, 10 + 50 + 60, 10 + 25 + 30);
+	CHECK(h->pointer_focus != p->surface,
+	      "the popup is still shown after its role went away");
+	layer_surface_destroy(s);
+	wl_surface_destroy(p->surface);
+	wl_buffer_destroy(p->buffer);
+	free(p);
+	harness_roundtrip(h);
+}
+
+static void
+test_popup_role_destroyed_first(struct harness *h)
+{
+	popup_role_destroyed_first(h, false);
+	popup_role_destroyed_first(h, true);
+}
+
 /* ---- Output loss---------------------------------------------------------- */
 
 static void
@@ -1199,6 +1242,7 @@ main(int argc, char **argv)
 	test_cycle_panels(h);
 	test_vt_switch(h);
 	test_popups(h);
+	test_popup_role_destroyed_first(h);
 	test_popup_grab_new_window(h);
 	test_on_demand_release(h);
 	test_errors(h);
