@@ -899,6 +899,8 @@ polo_backend_cursor_init(PoloBackendServer *server);
 void
 polo_backend_cursor_fini(PoloBackendServer *server);
 void
+polo_backend_cursor_reload(PoloBackendServer *server);
+void
 polo_backend_cursor_add_pointer(PoloBackendServer *server,
 				struct weston_pointer *pointer);
 

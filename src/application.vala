@@ -137,6 +137,8 @@ namespace Polo {
         private Input.TestShortcutDirectory? test_shortcuts = null;
         private int exit_status = 0;
         private string cursor_theme = "default";
+        private int cursor_size = 24;
+        private GLib.Settings? mouse_settings = null;
 
         public int run (string[] args) {
             var context = new GLib.OptionContext ("- the MATE Wayland compositor and session");
@@ -272,6 +274,10 @@ namespace Polo {
                 stats_on = true;
             }
             effects_engine.deformation_supported = server.supports_deformation ();
+            if (mouse_settings != null) {
+                mouse_settings.changed["cursor-theme"].connect (on_cursor_changed);
+                mouse_settings.changed["cursor-size"].connect (on_cursor_changed);
+            }
 #if POLO_HAVE_XWAYLAND
             start_xwayland ();
 #endif
@@ -762,6 +768,40 @@ namespace Polo {
             }
         }
 
+        private void read_cursor () {
+            if (mouse_settings == null) {
+                return;
+            }
+            var theme = mouse_settings.get_string ("cursor-theme");
+            cursor_theme = theme != "" ? theme : "default";
+            cursor_size = mouse_settings.get_int ("cursor-size").clamp (8, 128);
+        }
+
+        private void on_cursor_changed () {
+            string theme = cursor_theme;
+            int size = cursor_size;
+            read_cursor ();
+            if (theme == cursor_theme && size == cursor_size) {
+                return;
+            }
+            export_variable ("XCURSOR_THEME", cursor_theme);
+            export_variable ("XCURSOR_SIZE", cursor_size.to_string ());
+            server.set_cursor_theme (cursor_theme, cursor_size);
+            if (desktop != null) {
+                desktop.reload_x_cursors ();
+            }
+        }
+
+        private void export_variable (string name, string value) {
+#if POLO_HAVE_SYSTEMD
+            if (session_env != null) {
+                SessionEnv.setenv (name, value);
+                return;
+            }
+#endif
+            GLib.Environment.set_variable (name, value, true);
+        }
+
         private static GLib.Settings? settings_if_installed (string id) {
             var source = GLib.SettingsSchemaSource.get_default ();
             var schema = source != null ? source.lookup (id, true) : null;
@@ -916,17 +956,8 @@ namespace Polo {
             /* Test mode only: run DRM's output start-up path headless. */
             config.manage_outputs = CommandLine.test_mode &&
                 GLib.Environment.get_variable ("POLO_TEST_MANAGED_OUTPUTS") == "1";
-            var source = GLib.SettingsSchemaSource.get_default ();
-            var schema = source != null ? source.lookup ("org.mate.peripherals-mouse", true) : null;
-            int cursor_size = 24;
-            if (schema != null) {
-                var mouse = new GLib.Settings.full (schema, null, null);
-                var theme = mouse.get_string ("cursor-theme");
-                if (theme != "") {
-                    cursor_theme = theme;
-                }
-                cursor_size = mouse.get_int ("cursor-size").clamp (8, 128);
-            }
+            mouse_settings = settings_if_installed ("org.mate.peripherals-mouse");
+            read_cursor ();
             config.cursor_theme = cursor_theme;
             config.cursor_size = cursor_size;
             GLib.Environment.set_variable ("XCURSOR_THEME", cursor_theme, true);

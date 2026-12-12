@@ -531,6 +531,9 @@ namespace Polo {
             [CCode (cname = "polo_backend_server_set_animating")]
             public void set_animating (bool animating);
 
+            [CCode (cname = "polo_backend_server_set_cursor_theme")]
+            public void set_cursor_theme (string theme, int size);
+
             [CCode (cname = "polo_backend_server_set_active_appmenu")]
             public void set_active_appmenu (string? app_id, string? title, uint pid, string? service_name,
                                             string? object_path);

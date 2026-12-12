@@ -2632,6 +2632,28 @@ polo_wm_apply_primary(struct weston_wm *wm)
 	free(current);
 }
 
+static void
+polo_wm_reset_frame_cursor(void *element, void *data)
+{
+	struct weston_wm_window *window = element;
+	struct weston_wm *wm = data;
+	uint32_t value = wm->cursors[XWM_CURSOR_LEFT_PTR];
+
+	if (window->frame_id != XCB_WINDOW_NONE)
+		xcb_change_window_attributes(wm->conn, window->frame_id,
+					     XCB_CW_CURSOR, &value);
+}
+
+void
+polo_wm_reload_cursors(struct weston_wm *wm)
+{
+	weston_wm_destroy_cursors(wm);
+	weston_wm_create_cursors(wm);
+	hash_table_for_each(wm->window_hash, polo_wm_reset_frame_cursor, wm);
+	weston_wm_window_set_cursor(wm, wm->screen->root, XWM_CURSOR_LEFT_PTR);
+	wm->last_cursor = -1;
+}
+
 void
 polo_wm_set_primary_output(struct weston_wm *wm, const char *name)
 {

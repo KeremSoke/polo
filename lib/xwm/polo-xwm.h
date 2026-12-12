@@ -90,6 +90,10 @@ polo_xwm_set_showing_desktop(PoloXwm *self, gboolean showing);
 void
 polo_xwm_set_primary_output(PoloXwm *self, const char *name);
 
+/* Loads the frame and root cursors again from XCURSOR_THEME and XCURSOR_SIZE. */
+void
+polo_xwm_reload_cursors(PoloXwm *self);
+
 /* The X window behind a desktop surface, or NULL for a native one. */
 PoloXWindow *
 polo_xwm_window_for_toplevel(PoloXwm *self, PoloBackendToplevel *toplevel);

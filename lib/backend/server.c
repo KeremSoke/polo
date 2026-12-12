@@ -499,6 +499,21 @@ polo_backend_server_set_animating(PoloBackendServer *server, gboolean animating)
 }
 
 void
+polo_backend_server_set_cursor_theme(PoloBackendServer *server,
+				     const char *theme, int size)
+{
+	g_return_if_fail(POLO_BACKEND_IS_SERVER(server));
+	size = size > 0 ? CLAMP(size, 8, 128) : 24;
+	if (g_strcmp0(server->cursor_theme, theme) == 0 &&
+	    server->cursor_size == size)
+		return;
+	g_free(server->cursor_theme);
+	server->cursor_theme = g_strdup(theme);
+	server->cursor_size = size;
+	polo_backend_cursor_reload(server);
+}
+
+void
 polo_backend_server_emit_activity(PoloBackendServer *server)
 {
 	g_signal_emit(server, signals[SIGNAL_ACTIVITY], 0);

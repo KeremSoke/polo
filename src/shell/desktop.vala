@@ -1620,6 +1620,12 @@ namespace Polo.Shell {
             override_redirects.remove (toplevel);
         }
 
+        public void reload_x_cursors () {
+            if (xwm != null) {
+                xwm.reload_cursors ();
+            }
+        }
+
         /* eager: start the X server now and keep it running. */
         public void start_xwayland (bool eager) {
             xwm = new Xwm.Manager (server);

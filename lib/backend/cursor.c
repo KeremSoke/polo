@@ -34,6 +34,7 @@ struct polo_cursor {
 	struct cursor_image images[CURSOR_SCALES];
 	struct cursor_image shapes[37][CURSOR_SCALES];
 	struct wl_list pointers;
+	struct wl_callback *reload_callback;
 	guint source;
 };
 struct cursor_pointer {
@@ -48,6 +49,7 @@ struct cursor_pointer {
 	struct wl_callback *pending_callback;
 	int pending_index;
 	uint32_t pending_serial;
+	uint32_t reshape;
 };
 
 static void
@@ -334,6 +336,15 @@ load_image(struct polo_cursor *cursor, const char *name, const char *fallback,
 }
 
 static void
+release_image(struct cursor_image *image)
+{
+	if (image->proxy)
+		wl_proxy_destroy((struct wl_proxy *)image->proxy);
+	if (image->buffer)
+		wl_buffer_destroy(image->buffer);
+}
+
+static void
 resolve_image(struct polo_cursor *cursor, struct cursor_image *image)
 {
 	struct wl_resource *resource;
@@ -469,6 +480,85 @@ polo_backend_cursor_set_shape(PoloBackendServer *server,
 	wl_display_flush(cursor->display);
 }
 
+static uint32_t
+shown_shape(struct cursor_pointer *cp)
+{
+	struct polo_cursor *cursor = cp->cursor;
+	struct weston_surface *sprite =
+		cp->pointer->sprite ? cp->pointer->sprite->surface : NULL;
+
+	if (cp->pending_image)
+		return (cp->pending_image - &cursor->shapes[0][0]) /
+			CURSOR_SCALES;
+	for (uint32_t shape = 1; sprite && shape < G_N_ELEMENTS(shape_names);
+	     shape++)
+		for (int i = 0; i < CURSOR_SCALES; i++)
+			if (cursor->shapes[shape][i].surface == sprite)
+				return shape;
+	return 0;
+}
+
+static void
+reload_done(void *data, struct wl_callback *callback, uint32_t time)
+{
+	struct polo_cursor *cursor = data;
+	struct cursor_pointer *cp;
+
+	wl_callback_destroy(callback);
+	cursor->reload_callback = NULL;
+	for (int i = 0; i < CURSOR_SCALES; i++)
+		resolve_image(cursor, &cursor->images[i]);
+	wl_list_for_each(cp, &cursor->pointers, link) update_pointer(cp);
+}
+
+static const struct wl_callback_listener reload_done_listener = {
+	reload_done,
+};
+
+void
+polo_backend_cursor_reload(PoloBackendServer *server)
+{
+	struct polo_cursor *cursor = server->cursor;
+	struct cursor_pointer *cp;
+
+	if (!cursor || !cursor->client)
+		return;
+	wl_list_for_each(cp, &cursor->pointers, link)
+	{
+		cp->reshape = shown_shape(cp);
+		cp->pending_image = NULL;
+		for (int i = 0; i < CURSOR_SCALES; i++) {
+			if (cp->views[i])
+				weston_view_destroy(cp->views[i]);
+			cp->views[i] = NULL;
+		}
+		cp->visible = -1;
+	}
+	for (int i = 0; i < CURSOR_SCALES; i++) {
+		release_image(&cursor->images[i]);
+		memset(&cursor->images[i], 0, sizeof(cursor->images[i]));
+		for (int shape = 0; shape < 37; shape++) {
+			release_image(&cursor->shapes[shape][i]);
+			memset(&cursor->shapes[shape][i], 0,
+			       sizeof(cursor->shapes[shape][i]));
+		}
+	}
+	for (int i = 0; i < CURSOR_SCALES; i++)
+		load_image(cursor, "left_ptr", NULL, i, &cursor->images[i]);
+	wl_list_for_each(cp, &cursor->pointers, link)
+	{
+		if (cp->reshape)
+			polo_backend_cursor_set_shape(server, cp->pointer,
+						      cp->reshape);
+	}
+	if (cursor->reload_callback)
+		wl_callback_destroy(cursor->reload_callback);
+	cursor->reload_callback = wl_display_sync(cursor->display);
+	wl_callback_add_listener(cursor->reload_callback, &reload_done_listener,
+				 cursor);
+	wl_display_flush(cursor->display);
+}
+
 void
 polo_backend_cursor_init(PoloBackendServer *server)
 {
@@ -512,15 +602,6 @@ fail:
 	polo_backend_cursor_fini(server);
 }
 
-static void
-release_image(struct cursor_image *image)
-{
-	if (image->proxy)
-		wl_proxy_destroy((struct wl_proxy *)image->proxy);
-	if (image->buffer)
-		wl_buffer_destroy(image->buffer);
-}
-
 void
 polo_backend_cursor_fini(PoloBackendServer *server)
 {
@@ -530,6 +611,8 @@ polo_backend_cursor_fini(PoloBackendServer *server)
 		return;
 	if (cursor->source)
 		g_source_remove(cursor->source);
+	if (cursor->reload_callback)
+		wl_callback_destroy(cursor->reload_callback);
 	wl_list_for_each_safe(cp, next, &cursor->pointers, link)
 		cursor_destroy(&cp->destroy, NULL);
 	for (int i = 0; i < CURSOR_SCALES; i++) {

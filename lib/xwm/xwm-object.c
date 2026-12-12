@@ -1095,6 +1095,15 @@ polo_xwm_set_primary_output(PoloXwm *self, const char *name)
 }
 
 void
+polo_xwm_reload_cursors(PoloXwm *self)
+{
+	struct weston_wm *wm = running_wm(self);
+
+	if (wm)
+		polo_wm_reload_cursors(wm);
+}
+
+void
 polo_xwm_set_showing_desktop(PoloXwm *self, gboolean showing)
 {
 	guint32 value = showing ? 1 : 0;

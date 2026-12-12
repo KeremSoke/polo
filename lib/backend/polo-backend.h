@@ -272,6 +272,10 @@ polo_backend_server_set_animating(PoloBackendServer *server,
 				  gboolean animating);
 
 void
+polo_backend_server_set_cursor_theme(PoloBackendServer *server,
+				     const char *theme, int size);
+
+void
 polo_backend_server_set_active_appmenu(PoloBackendServer *server,
 				       const char *app_id, const char *title,
 				       guint pid, const char *service_name,
