@@ -1,0 +1,12 @@
+--- a/libweston/desktop/seat.c
++++ b/libweston/desktop/seat.c
+@@ -100,6 +100,9 @@
+ 	struct weston_pointer *pointer = grab->pointer;
+ 	struct weston_view *view;
+ 
++	if (pointer->button_count > 0 && pointer->focus != NULL)
++		return;
++
+ 	view = weston_compositor_pick_view(pointer->seat->compositor,
+ 					   pointer->pos);
+ 

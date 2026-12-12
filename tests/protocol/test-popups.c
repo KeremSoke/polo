@@ -5,10 +5,11 @@
  * Popup constraints against headless Polo: popups of layer surfaces
  * (panel menus, through get_popup) flip and slide against
  * the output; popups of windows stay inside the work area, as GTK3 menus
- * do on X11; a flip that would still be constrained is not
+ * do on X11, also when they slide; a flip that would still be constrained is not
  * done (xdg_positioner); scale 2; a desktop menu shows above windows; a
  * tooltip's shadow does not shift it; a submenu of a menu with a shadow
- * margin stays on the screen.
+ * margin stays on the screen; a menu over the pressed menubar item takes the
+ * pointer only after the release.
  */
 
 #include <stdio.h>
@@ -415,6 +416,42 @@ test_menu_returns_focus(struct harness *h)
 	panel_destroy(panel);
 }
 
+/* A menu that slides over the menubar item still held down leaves the pointer
+ * on the window until the release, as GTK3 closes it on a leave mid-press. */
+static void
+test_menu_over_pressed_item(struct harness *h)
+{
+	struct harness_window *w = harness_window_create(h, 300, 200, "menubar");
+	const struct harness_window_info *info = harness_window_info(w);
+	struct popup *p;
+
+	harness_move_pointer(h, info->x + 20, info->y + 10);
+	harness_roundtrip(h);
+	CHECK(h->pointer_focus == w->surface, "pointer not on the window");
+	harness_button(h, BTN_LEFT, true);
+
+	grab_serial = h->last_button_serial;
+	p = popup_create(h, w->xdg_surface, NULL, 10, 0, 40, 20,
+			 XDG_POSITIONER_ANCHOR_TOP_LEFT,
+			 XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT, 0, 200, 100);
+	grab_serial = 0;
+	harness_wait_frame(h, p->surface);
+	harness_roundtrip(h);
+	CHECK(h->pointer_focus == w->surface,
+	      "the menu took the pointer while the button was held");
+	CHECK(!p->done, "the menu was dismissed");
+
+	harness_button(h, BTN_LEFT, false);
+	harness_move_pointer(h, info->x + 21, info->y + 10);
+	harness_roundtrip(h);
+	CHECK(h->pointer_focus == p->surface,
+	      "the pointer did not reach the menu after the release");
+	CHECK(!p->done, "the menu was dismissed after the release");
+
+	popup_destroy(p);
+	harness_window_destroy(w);
+}
+
 /* A menu whose grab comes too late is dismissed only after its first
  * configure: gtk-layer-shell 0.10.0 otherwise waits for that configure
  * forever. */
@@ -617,6 +654,7 @@ main(int argc, char **argv)
 	test_window_menu_work_area(h);
 	test_scale(h);
 	test_menu_returns_focus(h);
+	test_menu_over_pressed_item(h);
 	test_late_grab_configures_first(h);
 	test_parent_unmap_configures_first(h);
 	test_desktop_menu_above_windows(h);
