@@ -154,6 +154,8 @@ main(int argc, char **argv)
 	free(text_large);
 	free(text_small);
 	wp_cursor_shape_device_v1_destroy(device);
+	wp_cursor_shape_manager_v1_destroy(manager);
+	wl_registry_destroy(registry);
 	harness_window_destroy(w);
 	harness_roundtrip(h);
 	CHECK(harness_stop(h) == 0, "polo did not stop cleanly");
