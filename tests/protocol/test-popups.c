@@ -347,6 +347,34 @@ test_window_menu_work_area(struct harness *h)
 	panel_destroy(panel);
 }
 
+/* A window menu that fits neither below nor above its item slides up to
+ * the work area's bottom, not the output's: a bottom panel does not cover
+ * its last items. */
+static void
+test_window_menu_slides_in_work_area(struct harness *h)
+{
+	struct panel *panel = panel_create(
+		h, ANCHOR_BOTTOM | ANCHOR_LEFT | ANCHOR_RIGHT, 0, 40, 40);
+	struct harness_window *w = harness_window_create(h, 300, 200, "tall menu");
+	const struct harness_window_info *info = harness_window_info(w);
+	int height = H - 40 - 20;
+	struct popup *p;
+
+	CHECK(info->y + 20 + height > H - 40 && info->y < height,
+	      "the menu fits below or above at window y %d", info->y);
+	p = popup_create(h, w->xdg_surface, NULL, 10, 0, 50, 20,
+			 XDG_POSITIONER_ANCHOR_BOTTOM_LEFT,
+			 XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT,
+			 FLIP_Y | SLIDE_Y | RESIZE_Y, 100, height);
+	CHECK(p->height == height, "the menu was resized to %d", p->height);
+	CHECK(info->y + p->y + p->height == H - 40,
+	      "the menu ends at y %d, not at the panel at %d",
+	      info->y + p->y + p->height, H - 40);
+	popup_destroy(p);
+	harness_window_destroy(w);
+	panel_destroy(panel);
+}
+
 /* Scale 2: the same rules in logical coordinates. */
 static void
 test_scale(struct harness *h)
@@ -652,6 +680,7 @@ main(int argc, char **argv)
 
 	test_panel_menus(h);
 	test_window_menu_work_area(h);
+	test_window_menu_slides_in_work_area(h);
 	test_scale(h);
 	test_menu_returns_focus(h);
 	test_menu_over_pressed_item(h);

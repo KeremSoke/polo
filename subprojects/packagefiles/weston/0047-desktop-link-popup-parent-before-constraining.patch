@@ -1,0 +1,14 @@
+--- a/libweston/desktop/xdg-shell.c
++++ b/libweston/desktop/xdg-shell.c
+@@ -1890,6 +1890,11 @@
+ 
+ 	popup->positioner = *positioner;
+ 	popup->positioner.resource = NULL;
++	if (parent_surface)
++		weston_desktop_surface_set_relative_to(popup->base.desktop_surface,
++						       parent_surface,
++						       weston_coord_surface(0, 0, popup->parent->surface),
++						       true);
+ 	popup->geometry =
+ 		weston_desktop_xdg_positioner_get_geometry(positioner,
+ 							   dsurface,
