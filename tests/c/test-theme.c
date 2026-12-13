@@ -4,7 +4,10 @@
  *
  * The port of Marco's theme parser: every installed theme loads and gives a
  * frame geometry, colours parse as gdk_rgba_parse () parses them, position
- * expressions evaluate, and a broken theme is an error.
+ * expressions evaluate, a broken theme is an error, and a translucent tint
+ * over the whole frame draws its colour without costing the whole frame on
+ * every piece, and a stretched image drawn again from its cache matches the
+ * first drawing.
  */
 
 #include <glib/gstdio.h>
@@ -351,6 +354,278 @@ broken(void)
 	g_free(saved);
 }
 
+static const char tint_theme[] =
+	"<?xml version=\"1.0\"?>\n"
+	"<metacity_theme>\n"
+	"<info><name>TintTest</name><author>x</author><copyright>x</"
+	"copyright><date>x</date><description>x</description></info>\n"
+	"<frame_geometry name=\"g\">\n"
+	"<distance name=\"left_width\" value=\"4\"/>\n"
+	"<distance name=\"right_width\" value=\"4\"/>\n"
+	"<distance name=\"bottom_height\" value=\"4\"/>\n"
+	"<distance name=\"left_titlebar_edge\" value=\"0\"/>\n"
+	"<distance name=\"right_titlebar_edge\" value=\"0\"/>\n"
+	"<distance name=\"title_vertical_pad\" value=\"0\"/>\n"
+	"<aspect_ratio name=\"button\" value=\"1.0\"/>\n"
+	"<border name=\"title_border\" left=\"0\" right=\"0\" top=\"2\" "
+	"bottom=\"2\"/>\n"
+	"<border name=\"button_border\" left=\"0\" right=\"0\" top=\"0\" "
+	"bottom=\"0\"/>\n"
+	"</frame_geometry>\n"
+	"<draw_ops name=\"nothing\"/>\n"
+	"<draw_ops name=\"stretched\">\n"
+	"<image filename=\"ramp.png\" x=\"0\" y=\"0\" width=\"width\" "
+	"height=\"height\"/>\n"
+	"</draw_ops>\n"
+	"<draw_ops name=\"tint\">\n"
+	"<tint color=\"#204080\" alpha=\"0.33\" x=\"0\" y=\"0\" "
+	"width=\"width\" height=\"height\"/>\n"
+	"</draw_ops>\n"
+	"<frame_style name=\"s\" geometry=\"g\">\n"
+	"<piece position=\"entire_background\" draw_ops=\"tint\"/>\n"
+	"<piece position=\"titlebar\" draw_ops=\"stretched\"/>\n"
+	"<button function=\"close\" state=\"normal\" draw_ops=\"nothing\"/>\n"
+	"<button function=\"close\" state=\"pressed\" draw_ops=\"nothing\"/>\n"
+	"<button function=\"maximize\" state=\"normal\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"maximize\" state=\"pressed\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"minimize\" state=\"normal\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"minimize\" state=\"pressed\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"menu\" state=\"normal\" draw_ops=\"nothing\"/>\n"
+	"<button function=\"menu\" state=\"pressed\" draw_ops=\"nothing\"/>\n"
+	"<button function=\"left_left_background\" state=\"normal\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"left_left_background\" state=\"pressed\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"left_middle_background\" state=\"normal\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"left_middle_background\" state=\"pressed\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"left_right_background\" state=\"normal\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"left_right_background\" state=\"pressed\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"right_left_background\" state=\"normal\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"right_left_background\" state=\"pressed\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"right_middle_background\" state=\"normal\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"right_middle_background\" state=\"pressed\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"right_right_background\" state=\"normal\" "
+	"draw_ops=\"nothing\"/>\n"
+	"<button function=\"right_right_background\" state=\"pressed\" "
+	"draw_ops=\"nothing\"/>\n"
+	"</frame_style>\n"
+	"<frame_style_set name=\"set\">\n"
+	"<frame focus=\"yes\" state=\"normal\" resize=\"both\" style=\"s\"/>\n"
+	"<frame focus=\"no\" state=\"normal\" resize=\"both\" style=\"s\"/>\n"
+	"<frame focus=\"yes\" state=\"maximized\" style=\"s\"/>\n"
+	"<frame focus=\"no\" state=\"maximized\" style=\"s\"/>\n"
+	"<frame focus=\"yes\" state=\"shaded\" style=\"s\"/>\n"
+	"<frame focus=\"no\" state=\"shaded\" style=\"s\"/>\n"
+	"<frame focus=\"yes\" state=\"maximized_and_shaded\" style=\"s\"/>\n"
+	"<frame focus=\"no\" state=\"maximized_and_shaded\" style=\"s\"/>\n"
+	"</frame_style_set>\n"
+	"<window type=\"normal\" style_set=\"set\"/>\n"
+	"<window type=\"dialog\" style_set=\"set\"/>\n"
+	"<window type=\"modal_dialog\" style_set=\"set\"/>\n"
+	"<window type=\"menu\" style_set=\"set\"/>\n"
+	"<window type=\"utility\" style_set=\"set\"/>\n"
+	"<window type=\"border\" style_set=\"set\"/>\n"
+	"</metacity_theme>\n";
+
+static PoloTheme *tint_fixture;
+
+static char *data_home;
+
+static PoloTheme *
+load_tint_theme(void)
+{
+	if (tint_fixture)
+		return tint_fixture;
+
+	char *dir = g_build_filename(data_home, "themes", "TintTest",
+				     "metacity-1", NULL);
+	char *file = g_build_filename(dir, "metacity-theme-1.xml", NULL);
+	char *ramp = g_build_filename(dir, "ramp.png", NULL);
+	cairo_surface_t *image =
+		cairo_image_surface_create(CAIRO_FORMAT_RGB24, 16, 4);
+	cairo_t *cr = cairo_create(image);
+	cairo_pattern_t *gradient = cairo_pattern_create_linear(0, 0, 16, 0);
+	GError *error = NULL;
+
+	cairo_pattern_add_color_stop_rgb(gradient, 0, 1, 0, 0);
+	cairo_pattern_add_color_stop_rgb(gradient, 1, 0, 0, 1);
+	cairo_set_source(cr, gradient);
+	cairo_paint(cr);
+	cairo_pattern_destroy(gradient);
+	cairo_destroy(cr);
+	g_mkdir_with_parents(dir, 0700);
+	cairo_surface_write_to_png(image, ramp);
+	cairo_surface_destroy(image);
+	g_file_set_contents(file, tint_theme, -1, NULL);
+	tint_fixture = polo_marco_theme_load("TintTest", &error);
+	g_assert_no_error(error);
+	g_free(ramp);
+	g_free(file);
+	g_free(dir);
+	return tint_fixture;
+}
+
+static void
+remove_tree(const char *path)
+{
+	GDir *dir = g_dir_open(path, 0, NULL);
+	const char *name;
+
+	while (dir && (name = g_dir_read_name(dir))) {
+		char *child = g_build_filename(path, name, NULL);
+
+		if (g_file_test(child, G_FILE_TEST_IS_DIR))
+			remove_tree(child);
+		else
+			g_unlink(child);
+		g_free(child);
+	}
+	if (dir)
+		g_dir_close(dir);
+	g_rmdir(path);
+}
+
+static double
+render_left_edge(PoloTheme *theme, PoloThemeColors *colors, int width,
+		 int height, guint32 *pixel)
+{
+	PoloFrameFlags flags = POLO_FRAME_ALLOWS_DELETE | POLO_FRAME_HAS_FOCUS;
+	PoloButtonState states[POLO_BUTTON_TYPE_LAST] = { 0 };
+	PoloButtonLayout layout;
+	PoloFrameGeometry geometry;
+	double best = G_MAXDOUBLE;
+	int text_height;
+
+	polo_marco_parse_button_layout("menu:close", FALSE, &layout);
+	text_height = polo_marco_frame_text_height(
+		theme, POLO_FRAME_TYPE_NORMAL, flags, "Sans 10", NULL, 96);
+	polo_marco_theme_calc_geometry(theme, POLO_FRAME_TYPE_NORMAL,
+				       text_height, flags, width, height,
+				       &layout, &geometry);
+
+	int top = geometry.borders.total.top;
+	int left = geometry.borders.total.left;
+	int middle = geometry.height - top - geometry.borders.total.bottom;
+	guint32 *pixels = g_new0(guint32, left * middle);
+
+	for (int i = 0; i < 5; i++) {
+		gint64 start = g_get_monotonic_time();
+
+		polo_marco_frame_render(theme, colors, POLO_FRAME_TYPE_NORMAL,
+					flags, width, height, "Title",
+					"Sans 10", NULL, 96, &layout, states, 0,
+					top, (guint8 *)pixels, left, middle,
+					left * 4, 1, NULL, NULL);
+		best = MIN(best, (g_get_monotonic_time() - start) / 1000.0);
+	}
+	*pixel = pixels[(middle / 2) * left + left / 2];
+	g_free(pixels);
+	return best;
+}
+
+static void
+assert_channel(guint32 pixel, int shift, int expected)
+{
+	int got = (pixel >> shift) & 0xff;
+
+	g_assert_cmpint(ABS(got - expected), <=, 1);
+}
+
+static void
+tint_alpha(void)
+{
+	PoloTheme *theme = load_tint_theme();
+	PoloThemeColors *colors = polo_marco_theme_colors_new();
+	guint32 pixel;
+
+	render_left_edge(theme, colors, 400, 300, &pixel);
+	assert_channel(pixel, 24, 84);
+	assert_channel(pixel, 16, 0x20 * 84 / 255);
+	assert_channel(pixel, 8, 0x40 * 84 / 255);
+	assert_channel(pixel, 0, 0x80 * 84 / 255);
+	polo_marco_theme_colors_free(colors);
+}
+
+static void
+tint_cost(void)
+{
+	PoloTheme *theme = load_tint_theme();
+	PoloThemeColors *colors = polo_marco_theme_colors_new();
+	guint32 pixel;
+	double small = render_left_edge(theme, colors, 400, 300, &pixel);
+	double large = render_left_edge(theme, colors, 3840, 2100, &pixel);
+
+	g_test_message("left edge %.2f ms at 400x300, %.2f ms at 3840x2100",
+		       small, large);
+	g_assert_cmpfloat(large, <, small * 6 + 2);
+	polo_marco_theme_colors_free(colors);
+}
+
+static guint32 *
+render_top_edge(PoloTheme *theme, PoloThemeColors *colors, int width,
+		int *n_pixels, int *frame_width)
+{
+	PoloFrameFlags flags = POLO_FRAME_ALLOWS_DELETE | POLO_FRAME_HAS_FOCUS;
+	PoloButtonState states[POLO_BUTTON_TYPE_LAST] = { 0 };
+	PoloButtonLayout layout;
+	PoloFrameGeometry geometry;
+	int text_height;
+
+	polo_marco_parse_button_layout("menu:close", FALSE, &layout);
+	text_height = polo_marco_frame_text_height(
+		theme, POLO_FRAME_TYPE_NORMAL, flags, "Sans 10", NULL, 96);
+	polo_marco_theme_calc_geometry(theme, POLO_FRAME_TYPE_NORMAL,
+				       text_height, flags, width, 300, &layout,
+				       &geometry);
+
+	int top = geometry.borders.total.top;
+	guint32 *pixels = g_new0(guint32, geometry.width * top);
+
+	polo_marco_frame_render(theme, colors, POLO_FRAME_TYPE_NORMAL, flags,
+				width, 300, "", "Sans 10", NULL, 96, &layout,
+				states, 0, 0, (guint8 *)pixels, geometry.width,
+				top, geometry.width * 4, 1, NULL, NULL);
+	*n_pixels = geometry.width * top;
+	*frame_width = geometry.width;
+	return pixels;
+}
+
+static void
+image_cache(void)
+{
+	PoloTheme *theme = load_tint_theme();
+	PoloThemeColors *colors = polo_marco_theme_colors_new();
+	int n_first, n_wide, n_again, w_first, w_wide, w_again;
+	guint32 *first =
+		render_top_edge(theme, colors, 400, &n_first, &w_first);
+	guint32 *wide = render_top_edge(theme, colors, 600, &n_wide, &w_wide);
+	guint32 *again =
+		render_top_edge(theme, colors, 400, &n_again, &w_again);
+	int row = n_wide / w_wide / 2 * w_wide;
+
+	g_assert_cmpint(n_first, ==, n_again);
+	g_assert_cmpmem(first, n_first * 4, again, n_again * 4);
+	g_assert_cmpint((wide[row + 2] >> 16) & 0xff, >, 200);
+	g_assert_cmpint((wide[row + w_wide - 8] >> 16) & 0xff, <, 40);
+	g_assert_cmpint(wide[row + w_wide - 8] & 0xff, >, 200);
+	g_free(first);
+	g_free(wide);
+	g_free(again);
+	polo_marco_theme_colors_free(colors);
+}
+
 static void
 free_case(gpointer data)
 {
@@ -405,6 +680,8 @@ add_installed(void)
 int
 main(int argc, char **argv)
 {
+	data_home = g_dir_make_tmp("polo-theme-XXXXXX", NULL);
+	g_setenv("XDG_DATA_HOME", data_home, TRUE);
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/theme/rgba", rgba);
 	g_test_add_func("/theme/colour-specs", colour_specs);
@@ -412,10 +689,17 @@ main(int argc, char **argv)
 	g_test_add_func("/theme/custom-colour-names", custom_colour_names);
 	g_test_add_func("/theme/expressions", expressions);
 	g_test_add_func("/theme/broken", broken);
+	g_test_add_func("/theme/tint-alpha", tint_alpha);
+	g_test_add_func("/theme/tint-cost", tint_cost);
+	g_test_add_func("/theme/image-cache", image_cache);
 	int status;
 
 	add_installed();
 	status = g_test_run();
+	if (tint_fixture)
+		polo_marco_theme_free(tint_fixture);
+	remove_tree(data_home);
+	g_free(data_home);
 	pango_cairo_font_map_set_default(NULL);
 	return status;
 }

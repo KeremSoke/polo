@@ -480,6 +480,10 @@ struct _PoloDrawOp {
 
 			guint32 colorize_cache_pixel;
 			GdkPixbuf *colorize_cache_pixbuf;
+			cairo_surface_t *surface_cache;
+			GdkPixbuf *surface_cache_source;
+			double surface_cache_width;
+			double surface_cache_height;
 			PoloImageFillType fill_type;
 			unsigned int vertical_stripes : 1;
 			unsigned int horizontal_stripes : 1;

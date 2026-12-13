@@ -878,6 +878,32 @@ draw_op_as_pixbuf(const PoloDrawOp *op, PoloThemeColors *style,
 	return pixbuf;
 }
 static cairo_surface_t *
+image_op_surface(const PoloDrawOp *op, GdkPixbuf *source, gdouble width,
+		 gdouble height)
+{
+	PoloDrawOp *cached = (PoloDrawOp *)op;
+
+	if (cached->data.image.surface_cache &&
+	    cached->data.image.surface_cache_source == source &&
+	    cached->data.image.surface_cache_width == width &&
+	    cached->data.image.surface_cache_height == height)
+		return cairo_surface_reference(
+			cached->data.image.surface_cache);
+	if (cached->data.image.surface_cache)
+		cairo_surface_destroy(cached->data.image.surface_cache);
+	cached->data.image.surface_cache =
+		get_surface_from_pixbuf(source, op->data.image.fill_type, width,
+					height, op->data.image.vertical_stripes,
+					op->data.image.horizontal_stripes);
+	cached->data.image.surface_cache_source = source;
+	cached->data.image.surface_cache_width = width;
+	cached->data.image.surface_cache_height = height;
+	return cached->data.image.surface_cache
+		? cairo_surface_reference(cached->data.image.surface_cache)
+		: NULL;
+}
+
+static cairo_surface_t *
 draw_op_as_surface(const PoloDrawOp *op, PoloThemeColors *style,
 		   const PoloDrawInfo *info, gdouble width, gdouble height)
 {
@@ -900,6 +926,10 @@ draw_op_as_surface(const PoloDrawOp *op, PoloThemeColors *style,
 					g_object_unref(G_OBJECT(
 						op->data.image
 							.colorize_cache_pixbuf));
+				g_clear_pointer(
+					&((PoloDrawOp *)op)
+						 ->data.image.surface_cache,
+					cairo_surface_destroy);
 
 				/* const cast here */
 				((PoloDrawOp *)op)
@@ -912,17 +942,14 @@ draw_op_as_surface(const PoloDrawOp *op, PoloThemeColors *style,
 			}
 
 			if (op->data.image.colorize_cache_pixbuf) {
-				surface = get_surface_from_pixbuf(
+				surface = image_op_surface(
+					op,
 					op->data.image.colorize_cache_pixbuf,
-					op->data.image.fill_type, width, height,
-					op->data.image.vertical_stripes,
-					op->data.image.horizontal_stripes);
+					width, height);
 			}
 		} else {
-			surface = get_surface_from_pixbuf(
-				op->data.image.pixbuf, op->data.image.fill_type,
-				width, height, op->data.image.vertical_stripes,
-				op->data.image.horizontal_stripes);
+			surface = image_op_surface(op, op->data.image.pixbuf,
+						   width, height);
 		}
 		break;
 	}
@@ -1183,6 +1210,16 @@ polo_marco_draw_op_draw_with_env(const PoloDrawOp *op,
 			cairo_set_source_rgba(cr, color.red, color.green,
 					      color.blue, color.alpha);
 
+			cairo_rectangle(cr, rx, ry, rwidth, rheight);
+			cairo_fill(cr);
+		} else if (op->data.tint.alpha_spec->n_alphas == 1) {
+			polo_marco_color_spec_render(op->data.tint.color_spec,
+						     style_gtk, &color);
+			cairo_set_source_rgba(
+				cr, (int)(color.red * 255) / 255.0,
+				(int)(color.green * 255) / 255.0,
+				(int)(color.blue * 255) / 255.0,
+				op->data.tint.alpha_spec->alphas[0] / 255.0);
 			cairo_rectangle(cr, rx, ry, rwidth, rheight);
 			cairo_fill(cr);
 		} else {

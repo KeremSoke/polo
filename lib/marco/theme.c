@@ -2603,6 +2603,8 @@ polo_marco_draw_op_free(PoloDrawOp *op)
 			polo_marco_color_spec_free(
 				op->data.image.colorize_spec);
 
+		if (op->data.image.surface_cache)
+			cairo_surface_destroy(op->data.image.surface_cache);
 		if (op->data.image.colorize_cache_pixbuf)
 			g_object_unref(
 				G_OBJECT(op->data.image.colorize_cache_pixbuf));
