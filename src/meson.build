@@ -76,6 +76,7 @@ polo_sources = files(
   'dbus/outputs.vala',
   'dbus/screen-share.vala',
   'dbus/keyboard-monitor.vala',
+  'core/fd-limit.vala',
   'core/spawn.vala',
   'decor/decorations.vala',
   'decor/frame.vala',

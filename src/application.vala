@@ -163,6 +163,7 @@ namespace Polo {
                 return 1;
             }
             Backend.install_crash_handler ();
+            FdLimit.raise ();
 
             if (CommandLine.log_self_test) {
                 log_self_test ();

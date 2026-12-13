@@ -307,14 +307,15 @@ namespace Polo.Shell {
             return context;
         }
 
+        /* do_url_action (): the scheme's default application, without a URI. */
         private void url (string scheme) {
-            GLib.AppInfo.launch_default_for_uri_async.begin (scheme, launch_context (), null, (obj, res) => {
-                try {
-                    GLib.AppInfo.launch_default_for_uri_async.end (res);
-                } catch (GLib.Error e) {
-                    Logging.scope (LogDomain.INPUT).warning ("Could not launch '%s': %s", scheme, e.message);
-                }
-            });
+            var app = GLib.AppInfo.get_default_for_uri_scheme (scheme);
+            if (app == null) {
+                Logging.scope (LogDomain.INPUT).warning ("Could not find default application for '%s' scheme",
+                                                         scheme);
+                return;
+            }
+            launch (app);
         }
 
         private void media () {
@@ -324,8 +325,19 @@ namespace Polo.Shell {
                                                          "audio/x-vorbis+ogg");
                 return;
             }
+            launch (app);
+        }
+
+        private void launch (GLib.AppInfo app) {
             try {
-                app.launch (null, launch_context ());
+                var desktop_app = app as GLib.DesktopAppInfo;
+                if (desktop_app != null) {
+                    desktop_app.launch_uris_as_manager (new GLib.List<string> (), launch_context (),
+                                                        GLib.SpawnFlags.SEARCH_PATH, FdLimit.restore_in_child,
+                                                        null);
+                } else {
+                    app.launch (null, launch_context ());
+                }
             } catch (GLib.Error e) {
                 Logging.scope (LogDomain.INPUT).warning ("Could not launch '%s': %s", app.get_commandline (),
                                                          e.message);

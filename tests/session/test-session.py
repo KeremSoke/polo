@@ -4,7 +4,8 @@
 """polo --session: refuses a bus with a session manager or none at all, and otherwise
 starts eager XWayland, trusts what it launches and takes the dconf profile. Sets the session
 environment and tells D-Bus activation, a fake systemd and a fake GDM on a private bus, after
-stopping a polo-session.target that a crashed session left active.
+stopping a polo-session.target that a crashed session left active. Raises the open-file
+limit for itself and gives children the original.
 
   test-session.py POLO systemd|no-systemd
 """
@@ -12,6 +13,7 @@ stopping a polo-session.target that a crashed session left active.
 import configparser
 import glob
 import os
+import resource
 import shutil
 import socket
 import subprocess
@@ -335,6 +337,37 @@ def leftover_target(polo):
           f"an inactive target was stopped: {order!r}")
 
 
+def file_limit(polo):
+    """Polo raises its soft open-file limit to the hard limit, as Mutter does, and what it
+    starts gets the original limit back."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    hard = min(hard, 65536) if hard != resource.RLIM_INFINITY else 65536
+    if hard <= 256:
+        return
+    tmp = tempfile.mkdtemp(prefix="polo-session-")
+    child_file = tmp + "/child-limit"
+    process = None
+    try:
+        env = base_env(tmp)
+        command = f"sh -c 'ulimit -Sn > {child_file}.tmp; mv {child_file}.tmp {child_file}; exec sleep 3'"
+        args = [a for a in polo_args(polo, "--exec", command) if a != "--session"]
+        process = subprocess.Popen(
+            args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_NOFILE, (256, hard)))
+        check(wait_for(lambda: os.path.exists(child_file)), "the child did not run")
+        with open(f"/proc/{process.pid}/limits") as f:
+            line = next(line for line in f if line.startswith("Max open files"))
+        check(line.split()[3] == str(hard), f"polo kept a low open-file limit: {line.strip()}")
+        with open(child_file) as f:
+            child = f.read().strip()
+        check(child == "256", f"a child got open-file limit {child}, not the original 256")
+    finally:
+        if process is not None and process.poll() is None:
+            process.terminate()
+            process.wait(15)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def base_env(tmp):
     env = dict(os.environ, GSETTINGS_BACKEND="memory", POLO_SHELL_UI="", XDG_RUNTIME_DIR=tmp,
                XDG_CONFIG_DIRS="/etc/xdg")
@@ -589,6 +622,7 @@ def main():
     starts(polo)
     environment(polo)
     leftover_target(polo)
+    file_limit(polo)
     target_unit()
     wrapper(polo)
     print("ok")

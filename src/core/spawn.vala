@@ -64,6 +64,7 @@ namespace Polo {
                                        string[]? unset = null)
                 throws GLib.Error {
             var launcher = new GLib.SubprocessLauncher (GLib.SubprocessFlags.NONE);
+            launcher.set_child_setup (FdLimit.restore_in_child);
             foreach (unowned string assignment in env ?? new string[0]) {
                 var parts = assignment.split ("=", 2);
                 if (parts.length == 2) {

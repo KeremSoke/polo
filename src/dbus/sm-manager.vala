@@ -714,8 +714,10 @@ namespace Polo.Dbus {
             }
             pending++;
             try {
-                checking = new GLib.Subprocess.newv ({ helper }, GLib.SubprocessFlags.STDOUT_PIPE |
-                                                     GLib.SubprocessFlags.STDERR_SILENCE);
+                var launcher = new GLib.SubprocessLauncher (GLib.SubprocessFlags.STDOUT_PIPE |
+                                                            GLib.SubprocessFlags.STDERR_SILENCE);
+                launcher.set_child_setup (FdLimit.restore_in_child);
+                checking = launcher.spawnv ({ helper });
                 string output;
                 yield checking.communicate_utf8_async (null, cancellable, out output, null);
                 if (checking.get_if_exited () && checking.get_exit_status () == 0 && output != null) {

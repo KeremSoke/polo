@@ -88,7 +88,8 @@ namespace Polo {
                     if (kept == null || !kept.contains (discard)) {
                         string[] argv;
                         GLib.Shell.parse_argv (discard, out argv);
-                        GLib.Process.spawn_async (null, argv, null, GLib.SpawnFlags.SEARCH_PATH, null, null);
+                        GLib.Process.spawn_async (null, argv, null, GLib.SpawnFlags.SEARCH_PATH,
+                                                  FdLimit.restore_in_child, null);
                     }
                 } catch (GLib.Error e) {
                 }
