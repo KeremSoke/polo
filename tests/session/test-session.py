@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """polo --session: refuses a bus with a session manager or none at all, and otherwise
 starts eager XWayland, trusts what it launches and takes the dconf profile. Sets the session
-environment and tells D-Bus activation, a fake systemd and a fake GDM on a private bus.
+environment and tells D-Bus activation, a fake systemd and a fake GDM on a private bus, after
+stopping a polo-session.target that a crashed session left active.
 
   test-session.py POLO systemd|no-systemd
 """
@@ -67,6 +68,90 @@ GLib.MainLoop().run()
 """
 
 
+LEFTOVER = """
+import sys
+from gi.repository import Gio, GLib
+out = open(sys.argv[1], "a", buffering=1)
+state = sys.argv[2]
+other_type, other_state = sys.argv[3], sys.argv[4]
+UNIT = "/org/freedesktop/systemd1/unit/polo_2dsession_2etarget"
+XML = \"\"\"<node>
+<interface name="org.freedesktop.systemd1.Manager">
+<method name="SetEnvironment"><arg type="as" direction="in"/></method>
+<method name="UnsetEnvironment"><arg type="as" direction="in"/></method>
+<method name="StartUnit"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="o" direction="out"/></method>
+<method name="StopUnit"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="o" direction="out"/></method>
+<method name="GetUnit"><arg type="s" direction="in"/><arg type="o" direction="out"/></method>
+</interface>
+<interface name="org.freedesktop.systemd1.Unit"><property name="ActiveState" type="s" access="read"/></interface>
+<interface name="org.freedesktop.login1.Manager">
+<method name="GetUser"><arg type="u" direction="in"/><arg type="o" direction="out"/></method>
+<method name="GetSessionByPID"><arg type="u" direction="in"/><arg type="o" direction="out"/></method>
+</interface>
+<interface name="org.freedesktop.login1.User"><property name="Sessions" type="a(so)" access="read"/></interface>
+<interface name="org.freedesktop.login1.Session">
+<property name="Type" type="s" access="read"/><property name="State" type="s" access="read"/>
+</interface>
+<interface name="org.gnome.DisplayManager.Manager">
+<method name="RegisterSession"><arg type="a{sv}" direction="in"/></method>
+</interface></node>\"\"\"
+info = Gio.DBusNodeInfo.new_for_xml(XML)
+iface = {i.name: i for i in info.interfaces}
+SESSIONS = {"c1": ("wayland", "active"), "c0": (other_type, other_state)}
+def deactivated():
+    global state
+    state = "inactive"
+    out.write("inactive\\n")
+    return False
+def call(conn, sender, path, name, method, params, inv):
+    global state
+    args = params.unpack()
+    if method == "GetUnit":
+        inv.return_value(GLib.Variant("(o)", (UNIT,)))
+    elif method == "GetUser":
+        inv.return_value(GLib.Variant("(o)", ("/org/freedesktop/login1/user/self",)))
+    elif method == "GetSessionByPID":
+        inv.return_value(GLib.Variant("(o)", ("/org/freedesktop/login1/session/c1",)))
+    elif method.endswith("Unit"):
+        out.write(method + " " + " ".join(args) + "\\n")
+        if method == "StopUnit" and state == "active":
+            state = "deactivating"
+            GLib.timeout_add(400, deactivated)
+        elif method == "StartUnit":
+            state = "active"
+        inv.return_value(GLib.Variant("(o)", ("/job/1",)))
+    else:
+        out.write(method + " " + " ".join(args[0]) + "\\n")
+        inv.return_value(None)
+def unit_property(conn, sender, path, name, prop):
+    return GLib.Variant("s", state)
+def user_property(conn, sender, path, name, prop):
+    return GLib.Variant("a(so)", [(sid, "/org/freedesktop/login1/session/" + sid) for sid in SESSIONS])
+def session_property(conn, sender, path, name, prop):
+    kind, current = SESSIONS[path.rsplit("/", 1)[1]]
+    return GLib.Variant("s", kind if prop == "Type" else current)
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+bus.register_object("/org/freedesktop/systemd1", iface["org.freedesktop.systemd1.Manager"], call)
+bus.register_object(UNIT, iface["org.freedesktop.systemd1.Unit"], None, unit_property, None)
+bus.register_object("/org/freedesktop/login1", iface["org.freedesktop.login1.Manager"], call)
+bus.register_object("/org/freedesktop/login1/user/self", iface["org.freedesktop.login1.User"], None,
+                    user_property, None)
+for sid in SESSIONS:
+    bus.register_object("/org/freedesktop/login1/session/" + sid,
+                        iface["org.freedesktop.login1.Session"], None, session_property, None)
+bus.register_object("/org/gnome/DisplayManager/Manager", iface["org.gnome.DisplayManager.Manager"], call)
+names = ["org.freedesktop.systemd1", "org.freedesktop.login1", "org.gnome.DisplayManager"]
+owned = []
+def got(*a):
+    owned.append(1)
+    if len(owned) == len(names):
+        print("ready", flush=True)
+for name in names:
+    Gio.bus_own_name_on_connection(bus, name, 0, got, None)
+GLib.MainLoop().run()
+"""
+
+
 def target_unit():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "../../data/systemd/polo-session.target")
@@ -77,9 +162,11 @@ def target_unit():
     check(unit["BindsTo"] == "graphical-session.target", "no BindsTo")
     check(unit["PropagatesStopTo"] == "graphical-session.target",
           "units pinning the graphical session outlive it")
-    check(unit["Before"] == "graphical-session.target xdg-desktop-portal.service",
-          "wrong Before: a target waits for what it Wants, and the portal is after the session")
-    check(unit["Wants"] == "xdg-desktop-portal.service", "no portal")
+    check(unit["Before"] == "graphical-session.target xdg-desktop-portal.service "
+          "xdg-desktop-portal-gtk.service",
+          "wrong Before: a target waits for what it Wants, and the portals are after the session")
+    check(unit["Wants"] == "xdg-desktop-portal.service xdg-desktop-portal-gtk.service",
+          "the target does not start the portal and its GTK backend")
     with open(path) as f:
         check("autostart" not in f.read(), "the target pulls systemd's autostart")
 
@@ -198,6 +285,54 @@ def environment(polo):
         fakes.kill()
         fakes.wait()
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def leftover_target(polo):
+    """A crashed session left polo-session.target active: Polo stops it and waits before it
+    imports the new environment and starts it, unless another graphical session is running."""
+    def run(state, other_type, other_state):
+        tmp = tempfile.mkdtemp(prefix="polo-session-")
+        records = tmp + "/calls"
+        fakes = subprocess.Popen([sys.executable, "-c", LEFTOVER, records, state, other_type,
+                                  other_state], stdout=subprocess.PIPE, text=True)
+        process = None
+        try:
+            check(fakes.stdout.readline().strip() == "ready", "the fake services did not start")
+            address = os.environ["DBUS_SESSION_BUS_ADDRESS"]
+            env = dict(base_env(tmp), DBUS_SYSTEM_BUS_ADDRESS=address, POLO_TEST_SYSTEM_BUS=address,
+                       XDG_SESSION_ID="c1")
+            process = subprocess.Popen(polo_args(polo, "--exec", "sleep 3"), env=env,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            def calls():
+                with open(records) as f:
+                    return f.read().splitlines()
+
+            check(wait_for(lambda: any(c.startswith("StartUnit") for c in calls())),
+                  f"the target was not started: {calls()!r}")
+            process.terminate()
+            process.wait(15)
+            return [c.split(" ", 1)[0] for c in calls()
+                    if c.split(" ", 1)[0] in ("StopUnit", "inactive", "SetEnvironment", "StartUnit")]
+        finally:
+            if process is not None and process.poll() is None:
+                process.kill()
+                process.wait()
+            fakes.kill()
+            fakes.wait()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    if not WITH_SYSTEMD:
+        return
+    order = run("active", "x11", "closing")
+    check(order[:3] == ["StopUnit", "inactive", "SetEnvironment"] and "StartUnit" in order,
+          f"the leftover target was not stopped and waited for first: {order!r}")
+    order = run("active", "wayland", "active")
+    check(order[0] == "SetEnvironment" and order.index("StartUnit") < order.index("StopUnit"),
+          f"the target of a running graphical session was stopped: {order!r}")
+    order = run("inactive", "x11", "closing")
+    check(order[0] == "SetEnvironment" and order.index("StartUnit") < order.index("StopUnit"),
+          f"an inactive target was stopped: {order!r}")
 
 
 def base_env(tmp):
@@ -453,6 +588,7 @@ def main():
     refused_with_owner(polo)
     starts(polo)
     environment(polo)
+    leftover_target(polo)
     target_unit()
     wrapper(polo)
     print("ok")

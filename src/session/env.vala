@@ -11,6 +11,12 @@ namespace Polo {
         private const string SYSTEMD_PATH = "/org/freedesktop/systemd1";
         private const string SYSTEMD_MANAGER = "org.freedesktop.systemd1.Manager";
         private const string SESSION_TARGET = "polo-session.target";
+        private const string LOGIN1 = "org.freedesktop.login1";
+        private const string LOGIN1_PATH = "/org/freedesktop/login1";
+        private const string LOGIN1_MANAGER = "org.freedesktop.login1.Manager";
+        private const string LOGIN1_SESSION = "org.freedesktop.login1.Session";
+        private const int STOP_TIMEOUT_MS = 10000;
+        private const int STOP_POLL_MS = 50;
 #endif
 
         private const string[] PUBLISHED = {
@@ -106,7 +112,114 @@ namespace Polo {
 #endif
         }
 
+        /* A session that crashed left the target active with its environment, and starting an
+         * active target restarts nothing, so the portals would keep the dead session's display. */
+        public static void stop_leftover_target () {
 #if POLO_HAVE_SYSTEMD
+            GLib.DBusConnection bus;
+            try {
+                bus = GLib.Bus.get_sync (GLib.BusType.SESSION);
+            } catch (GLib.Error e) {
+                return;
+            }
+            string state = target_state (bus);
+            if (state == "inactive" || state == "failed" || other_graphical_session ()) {
+                return;
+            }
+            Logging.scope (LogDomain.POLO).info ("stopping %s left %s by an earlier session", SESSION_TARGET,
+                                                 state);
+            try {
+                unit_call (bus, "StopUnit");
+            } catch (GLib.Error e) {
+                Logging.scope (LogDomain.POLO).info ("session environment: %s", e.message);
+                return;
+            }
+            int64 deadline = GLib.get_monotonic_time () + STOP_TIMEOUT_MS * 1000;
+            while (state != "inactive" && state != "failed" && GLib.get_monotonic_time () < deadline) {
+                GLib.Thread.usleep (STOP_POLL_MS * 1000);
+                state = target_state (bus);
+            }
+#endif
+        }
+
+#if POLO_HAVE_SYSTEMD
+
+        private static string target_state (GLib.DBusConnection bus) {
+            try {
+                var unit = bus.call_sync (SYSTEMD, SYSTEMD_PATH, SYSTEMD_MANAGER, "GetUnit",
+                                          new GLib.Variant ("(s)", SESSION_TARGET), new GLib.VariantType ("(o)"),
+                                          GLib.DBusCallFlags.NO_AUTO_START, CALL_TIMEOUT_MS);
+                return property (bus, SYSTEMD, unit.get_child_value (0).get_string (),
+                                 "org.freedesktop.systemd1.Unit", "ActiveState").get_string ();
+            } catch (GLib.Error e) {
+                return "inactive";
+            }
+        }
+
+        private static bool other_graphical_session () {
+            try {
+                GLib.DBusConnection? system = system_bus ();
+                if (system == null) {
+                    return false;
+                }
+                string? own_id = GLib.Environment.get_variable ("XDG_SESSION_ID");
+                string? own_path = null;
+                try {
+                    own_path = system.call_sync (LOGIN1, LOGIN1_PATH, LOGIN1_MANAGER, "GetSessionByPID",
+                                                 new GLib.Variant ("(u)", (uint32) Posix.getpid ()),
+                                                 new GLib.VariantType ("(o)"), GLib.DBusCallFlags.NONE,
+                                                 CALL_TIMEOUT_MS).get_child_value (0).get_string ();
+                } catch (GLib.Error e) {
+                }
+                var user = system.call_sync (LOGIN1, LOGIN1_PATH, LOGIN1_MANAGER, "GetUser",
+                                             new GLib.Variant ("(u)", (uint32) Posix.getuid ()),
+                                             new GLib.VariantType ("(o)"), GLib.DBusCallFlags.NONE,
+                                             CALL_TIMEOUT_MS);
+                var sessions = property (system, LOGIN1, user.get_child_value (0).get_string (),
+                                         "org.freedesktop.login1.User", "Sessions");
+                foreach (var session in sessions) {
+                    string id = session.get_child_value (0).get_string ();
+                    string path = session.get_child_value (1).get_string ();
+                    if (id == own_id || path == own_path) {
+                        continue;
+                    }
+                    string type = property (system, LOGIN1, path, LOGIN1_SESSION, "Type").get_string ();
+                    if (type != "wayland" && type != "x11") {
+                        continue;
+                    }
+                    if (property (system, LOGIN1, path, LOGIN1_SESSION, "State").get_string () != "closing") {
+                        Logging.scope (LogDomain.POLO).info ("%s stays: graphical session %s is running",
+                                                             SESSION_TARGET, id);
+                        return true;
+                    }
+                }
+            } catch (GLib.Error e) {
+                Logging.scope (LogDomain.POLO).info ("logind sessions: %s", e.message);
+            }
+            return false;
+        }
+
+        private static GLib.DBusConnection? system_bus () throws GLib.Error {
+            if (!CommandLine.test_mode) {
+                return GLib.Bus.get_sync (GLib.BusType.SYSTEM);
+            }
+            string? address = GLib.Environment.get_variable ("POLO_TEST_SYSTEM_BUS");
+            if (address == null) {
+                return null;
+            }
+            return new GLib.DBusConnection.for_address_sync (
+                address, GLib.DBusConnectionFlags.AUTHENTICATION_CLIENT |
+                GLib.DBusConnectionFlags.MESSAGE_BUS_CONNECTION);
+        }
+
+        private static GLib.Variant property (GLib.DBusConnection bus, string name, string path, string iface,
+                                              string property) throws GLib.Error {
+            var reply = bus.call_sync (name, path, "org.freedesktop.DBus.Properties", "Get",
+                                       new GLib.Variant ("(ss)", iface, property), new GLib.VariantType ("(v)"),
+                                       GLib.DBusCallFlags.NO_AUTO_START, CALL_TIMEOUT_MS);
+            return reply.get_child_value (0).get_variant ();
+        }
+
         private static void unit_call (GLib.DBusConnection bus, string method) throws GLib.Error {
             bus.call_sync (SYSTEMD, SYSTEMD_PATH, SYSTEMD_MANAGER, method,
                            new GLib.Variant ("(ss)", SESSION_TARGET, "replace"), null,

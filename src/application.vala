@@ -181,6 +181,7 @@ namespace Polo {
                 }
                 Session.use_dconf_profile ();
                 SessionEnv.set_fixed ();
+                SessionEnv.stop_leftover_target ();
             }
 
             int status = run_compositor ();
