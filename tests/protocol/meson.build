@@ -142,6 +142,13 @@ if drm_syncobj_deps[0].found() and drm_syncobj_deps[1].found()
     suite: 'protocol',
     timeout: 60,
   )
+  test('image-copy-capture-dmabuf', executable('test-image-copy-capture-dmabuf', 'test-image-copy-capture-dmabuf.c',
+                                                dependencies: [harness_dep] + drm_syncobj_deps),
+    args: [polo_exe],
+    env: protocol_test_env,
+    suite: 'protocol',
+    timeout: 60,
+  )
   test('drm-syncobj', executable('test-drm-syncobj', 'test-drm-syncobj.c', dependencies: [harness_dep] + drm_syncobj_deps),
     args: [polo_exe],
     env: protocol_test_env,

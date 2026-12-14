@@ -44,6 +44,7 @@ struct session {
 	struct ext_image_copy_capture_session_v1 *proxy;
 	int width, height;
 	uint32_t format;
+	bool dmabuf;
 	bool done, stopped;
 };
 
@@ -195,6 +196,7 @@ session_dmabuf_device(void *data,
 		      struct ext_image_copy_capture_session_v1 *proxy,
 		      struct wl_array *device)
 {
+	((struct session *)data)->dmabuf = true;
 }
 
 static void
@@ -456,6 +458,7 @@ main(int argc, char **argv)
 		      out.height == HARNESS_OUTPUT_HEIGHT,
 	      "output constraints %dx%d done %d", out.width, out.height,
 	      out.done);
+	CHECK(!out.dmabuf, "the pixman renderer offers dmabuf");
 	CHECK(out.format == WL_SHM_FORMAT_XRGB8888 ||
 		      out.format == WL_SHM_FORMAT_ARGB8888,
 	      "output shm format 0x%x", out.format);

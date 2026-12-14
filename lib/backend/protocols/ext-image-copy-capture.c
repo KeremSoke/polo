@@ -6,23 +6,30 @@
  * sources (ext-image-capture-source-v1), for xdg-desktop-portal-wlr and
  * grim. Outputs are read back by the renderer on their next repaint
  * (libweston's output capture); toplevels and cursors are copied from the
- * surface's buffer, a toplevel inside the frame Polo draws for it. Only shm
- * buffers are offered. Who may bind is decided
- * by the global filter.
+ * surface's buffer, a toplevel inside the frame Polo draws for it. Outputs
+ * also take linear dmabufs on the GL renderer, which blits into them on the
+ * GPU; everything else is shm only. Who may bind is decided by the global
+ * filter.
  */
 
 #include <math.h>
 #include <string.h>
 #include <time.h>
 
+#include <EGL/egl.h>
+#include <GLES2/gl2.h>
+
 #include "ext-foreign-toplevel-list-v1-server-protocol.h"
 #include "ext-image-capture-source-v1-server-protocol.h"
 #include "ext-image-copy-capture-v1-server-protocol.h"
 #include "foreign-toplevel-private.h"
+#include "libweston-internal.h"
+#include "linux-dmabuf.h"
 #include "protocol-util.h"
 
 #define FOURCC_ARGB8888 0x34325241u
 #define FOURCC_XRGB8888 0x34325258u
+#define MODIFIER_LINEAR 0
 #define IDLE_FRAME_MS 500
 
 struct capture_target {
@@ -58,6 +65,7 @@ struct session {
 	struct cursor_session *cursor;
 	int width, height;
 	uint32_t shm_format;
+	uint32_t dmabuf_format;
 	pixman_region32_t damage;
 	bool full_damage;
 	bool dirty;
@@ -416,6 +424,65 @@ frame_finish_ready(struct frame *frame, pixman_region32_t *damage,
 	ext_image_copy_capture_frame_v1_send_ready(frame->resource);
 }
 
+/* In a VM the blit into the client's dmabuf never reaches it, with virgl
+ * as with llvmpipe, and the capture comes out black. */
+static bool
+gl_blit_unreliable(void)
+{
+	static int unreliable = -1;
+	const char *name;
+
+	if (unreliable >= 0)
+		return unreliable;
+	if (eglGetCurrentContext() == EGL_NO_CONTEXT)
+		return true;
+	name = (const char *)glGetString(GL_RENDERER);
+	if (!name)
+		return true;
+	unreliable = strstr(name, "virgl") || strstr(name, "llvmpipe") ||
+		strstr(name, "softpipe");
+	return unreliable;
+}
+
+static bool
+dmabuf_device(struct session *session, dev_t *device)
+{
+	struct weston_compositor *compositor;
+
+	if (session->kind != SESSION_OUTPUT || !session->dmabuf_format ||
+	    !session->target.output)
+		return false;
+	compositor = session->target.output->compositor;
+	if (!compositor->renderer ||
+	    compositor->renderer->type != WESTON_RENDERER_GL ||
+	    !compositor->default_dmabuf_feedback || gl_blit_unreliable())
+		return false;
+	*device = compositor->default_dmabuf_feedback->main_device;
+	return true;
+}
+
+static void
+session_send_dmabuf(struct session *session)
+{
+	struct wl_array array;
+	dev_t device;
+	uint64_t *modifier;
+
+	if (!dmabuf_device(session, &device))
+		return;
+	wl_array_init(&array);
+	memcpy(wl_array_add(&array, sizeof device), &device, sizeof device);
+	ext_image_copy_capture_session_v1_send_dmabuf_device(session->resource,
+							     &array);
+	wl_array_release(&array);
+	wl_array_init(&array);
+	modifier = wl_array_add(&array, sizeof *modifier);
+	*modifier = MODIFIER_LINEAR;
+	ext_image_copy_capture_session_v1_send_dmabuf_format(
+		session->resource, session->dmabuf_format, &array);
+	wl_array_release(&array);
+}
+
 static void
 session_send_constraints(struct session *session)
 {
@@ -423,6 +490,7 @@ session_send_constraints(struct session *session)
 		session->resource, session->width, session->height);
 	ext_image_copy_capture_session_v1_send_shm_format(session->resource,
 							  session->shm_format);
+	session_send_dmabuf(session);
 	ext_image_copy_capture_session_v1_send_done(session->resource);
 }
 
@@ -501,6 +569,7 @@ session_output_constraints(struct session *session)
 					    &fourcc))
 		return false;
 	session->shm_format = shm_format_from_fourcc(fourcc);
+	session->dmabuf_format = fourcc;
 	return true;
 }
 
@@ -617,7 +686,10 @@ session_output_capture(struct session *session, struct frame *frame)
 
 	buffer = weston_buffer_from_resource(output->compositor,
 					     frame->buffer.resource);
-	if (!buffer || buffer->type != WESTON_BUFFER_SHM) {
+	if (!buffer ||
+	    (buffer->type != WESTON_BUFFER_SHM &&
+	     (buffer->type != WESTON_BUFFER_DMABUF ||
+	      !dmabuf_device(session, &(dev_t){ 0 })))) {
 		frame_finish_failed(
 			frame,
 			EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_BUFFER_CONSTRAINTS);

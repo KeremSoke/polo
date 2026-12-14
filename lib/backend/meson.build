@@ -61,7 +61,7 @@ backend_sources = files(
   'version.c',
   'view.c',
 )
-backend_deps = [glib_dep, gobject_dep, libweston_dep, dependency('libdisplay-info'), dependency('xcursor'), dependency('wayland-client'), dependency('xkbcommon'), dependency('xkbregistry'), dependency('libinput'), dependency('pixman-1'), dependency('libudev'), cc.find_library('m')]
+backend_deps = [glib_dep, gobject_dep, libweston_dep, dependency('libdisplay-info'), dependency('xcursor'), dependency('wayland-client'), dependency('xkbcommon'), dependency('xkbregistry'), dependency('libinput'), dependency('pixman-1'), dependency('egl'), dependency('glesv2'), dependency('libudev'), cc.find_library('m')]
 backend_c_args = []
 if get_option('debug-kill')
   backend_c_args += '-DPOLO_HAVE_DEBUG_KILL'
