@@ -26,6 +26,12 @@ namespace Polo {
         private GLib.GenericSet<GLib.Subprocess> children =
             new GLib.GenericSet<GLib.Subprocess> (GLib.direct_hash, GLib.direct_equal);
         private GLib.MainLoop? ending = null;
+        private static int parent_pid = 0;
+
+        [CCode (cname = "prctl", cheader_filename = "sys/prctl.h")]
+        private static extern int prctl (int option, ulong arg);
+        [CCode (cname = "PR_SET_PDEATHSIG", cheader_filename = "sys/prctl.h")]
+        private extern const int PR_SET_PDEATHSIG;
 
         public Trust? trust { get; set; default = null; }
 
@@ -64,7 +70,7 @@ namespace Polo {
                                        string[]? unset = null)
                 throws GLib.Error {
             var launcher = new GLib.SubprocessLauncher (GLib.SubprocessFlags.NONE);
-            launcher.set_child_setup (FdLimit.restore_in_child);
+            launcher.set_child_setup (child_setup);
             foreach (unowned string assignment in env ?? new string[0]) {
                 var parts = assignment.split ("=", 2);
                 if (parts.length == 2) {
@@ -98,6 +104,7 @@ namespace Polo {
                 launcher.setenv ("WAYLAND_SOCKET", CHILD_SOCKET_FD.to_string (), true);
             }
 
+            parent_pid = Posix.getpid ();
             var process = launcher.spawnv (argv);
             unowned string? pid = process.get_identifier ();
             if (client != null && pid != null) {
@@ -108,6 +115,16 @@ namespace Polo {
             children.add (process);
             watch.begin (process, argv[0]);
             return process;
+        }
+
+        /* After a crash nothing reaches end_children, and a child with no display connection, such as
+         * an autostarted D-Bus applet, never sees the session end and keeps it closing (issue #70). */
+        private static void child_setup () {
+            FdLimit.restore_in_child ();
+            prctl (PR_SET_PDEATHSIG, (ulong) GLib.ProcessSignal.TERM);
+            if (Posix.getppid () != parent_pid) {
+                Posix.raise ((int) GLib.ProcessSignal.TERM);
+            }
         }
 
         /* SIGTERM, then SIGKILL for whatever is left when the time is up or loop is quit. */

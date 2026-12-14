@@ -5,7 +5,7 @@
 starts eager XWayland, trusts what it launches and takes the dconf profile. Sets the session
 environment and tells D-Bus activation, a fake systemd and a fake GDM on a private bus, after
 stopping a polo-session.target that a crashed session left active. Raises the open-file
-limit for itself and gives children the original.
+limit for itself and gives children the original, and its children end when it is killed.
 
   test-session.py POLO systemd|no-systemd
 """
@@ -15,6 +15,7 @@ import glob
 import os
 import resource
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -368,6 +369,41 @@ def file_limit(polo):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def crash_ends_children(polo):
+    """When Polo dies without ending its children, what it started still gets SIGTERM, so an
+    autostarted program with no display connection does not outlive the session (issue #70)."""
+    tmp = tempfile.mkdtemp(prefix="polo-session-")
+    pid_file = tmp + "/child-pid"
+    process = None
+    child = None
+    try:
+        command = f"sh -c 'echo $$ > {pid_file}.tmp; mv {pid_file}.tmp {pid_file}; exec sleep 300'"
+        args = [a for a in polo_args(polo, "--exec", command) if a != "--session"]
+        process = subprocess.Popen(args, env=base_env(tmp), stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL)
+        check(wait_for(lambda: os.path.exists(pid_file)), "the child did not run")
+        with open(pid_file) as f:
+            child = int(f.read().strip())
+        process.kill()
+        process.wait(15)
+        check(wait_for(lambda: not running(child)), "a child outlived polo after polo was killed")
+    finally:
+        if process is not None and process.poll() is None:
+            process.kill()
+            process.wait(15)
+        if child is not None and running(child):
+            os.kill(child, signal.SIGKILL)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def running(pid):
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rsplit(")", 1)[1].split()[0] != "Z"
+    except FileNotFoundError:
+        return False
+
+
 def base_env(tmp):
     env = dict(os.environ, GSETTINGS_BACKEND="memory", POLO_SHELL_UI="", XDG_RUNTIME_DIR=tmp,
                XDG_CONFIG_DIRS="/etc/xdg")
@@ -623,6 +659,7 @@ def main():
     environment(polo)
     leftover_target(polo)
     file_limit(polo)
+    crash_ends_children(polo)
     target_unit()
     wrapper(polo)
     print("ok")
