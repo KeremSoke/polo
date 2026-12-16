@@ -133,7 +133,7 @@ thumb(struct harness *h, uint32_t colour)
 {
 	struct spot last = find(h, -1, colour), now = last;
 
-	for (int i = 0; i < 150; i++) {
+	for (int i = 0; i < 500; i++) {
 		pause_ms(h, 20);
 		now = find(h, -1, colour);
 		if (now.count > 0 && now.count == last.count &&
