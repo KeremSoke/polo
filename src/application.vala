@@ -62,7 +62,8 @@ namespace Polo {
             { "socket", 0, 0, GLib.OptionArg.STRING, ref socket,
               N_("Wayland socket name (default: first free wayland-N)"), N_("NAME") },
             { "exec", 0, 0, GLib.OptionArg.STRING_ARRAY, ref exec,
-              N_("Run COMMAND as a trusted client once started, with the privileged protocols of a session component; repeatable. Not for ordinary applications"), N_("COMMAND") },
+              N_("Run COMMAND as a trusted client once started, with the privileged protocols of a " +
+                 "session component; repeatable. Not for ordinary applications"), N_("COMMAND") },
             { "log", 0, 0, GLib.OptionArg.FILENAME, ref log_file,
               N_("Write the log to FILE instead of stderr"), N_("FILE") },
             { "debug-scopes", 0, 0, GLib.OptionArg.STRING, ref debug_scopes,

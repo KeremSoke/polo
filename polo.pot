@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: polo\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 17:43-0700\n"
+"POT-Creation-Date: 2026-12-15 18:42-0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1225,7 +1225,7 @@ msgid ""
 "session"
 msgstr ""
 
-#: src/application.vala:37 src/application.vala:65
+#: src/application.vala:37 src/application.vala:66
 msgid "COMMAND"
 msgstr ""
 
@@ -1311,23 +1311,23 @@ msgid ""
 "of a session component; repeatable. Not for ordinary applications"
 msgstr ""
 
-#: src/application.vala:67
+#: src/application.vala:68
 msgid "Write the log to FILE instead of stderr"
 msgstr ""
 
-#: src/application.vala:67
+#: src/application.vala:68
 msgid "FILE"
 msgstr ""
 
-#: src/application.vala:69
+#: src/application.vala:70
 msgid "Print debug messages of these comma-separated scopes"
 msgstr ""
 
-#: src/application.vala:69
+#: src/application.vala:70
 msgid "A,B"
 msgstr ""
 
-#: src/application.vala:142
+#: src/application.vala:143
 msgid "- the MATE Wayland compositor and session"
 msgstr ""
 
