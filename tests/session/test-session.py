@@ -523,10 +523,11 @@ def starts(polo):
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-def desktop_entry():
+def desktop_entry(polo):
+    build = os.path.dirname(os.path.dirname(os.path.abspath(polo)))
     for name, title, script in (("polo.desktop", "MATE (Polo)", "polo-wayland.sh"),
                                 ("polo-mate.desktop", "MATE (Polo and MATE Session)", "polo-mate-wayland.sh")):
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", name)
+        path = os.path.join(build, "data", name)
         with open(path) as f:
             text = f.read()
         for line in (f"Name={title}", f"Exec={script}", f"TryExec={script}", "DesktopNames=MATE",
@@ -651,7 +652,7 @@ def main():
         shutil.rmtree(tmp, ignore_errors=True)
         return status
     polo = sys.argv[1]
-    desktop_entry()
+    desktop_entry(polo)
     mate_wrapper()
     refused_with_no_bus(polo)
     refused_with_owner(polo)

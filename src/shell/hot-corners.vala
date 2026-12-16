@@ -299,7 +299,7 @@ namespace Polo.Shell {
             } catch (GLib.Error e) {
                 Logging.scope (LogDomain.POLO).warning ("hot corner: cannot run \"%s\": %s", command, e.message);
                 if (error_dialog != null) {
-                    error_dialog ("There was an error running <tt>%s</tt>:\n\n%s".printf (
+                    error_dialog (Shell.NotResponding.marco ("There was an error running <tt>%s</tt>:\n\n%s").printf (
                         GLib.Markup.escape_text (command), GLib.Markup.escape_text (e.message)));
                 }
             }

@@ -71,6 +71,9 @@ add_project_arguments('--vapidir', vapi_dir, language: 'vala')
 # '#line' directives so gdb, ASan and backtraces point at .vala lines.
 add_project_arguments('--debug', language: 'vala')
 add_project_arguments('-DG_LOG_DOMAIN="Polo"', '-D_GNU_SOURCE', language: 'c')
+i18n = import('i18n')
+gettext_package = meson.project_name()
+add_project_arguments('-DGETTEXT_PACKAGE="@0@"'.format(gettext_package), language: 'c')
 # Wayland and libweston callbacks rarely use every parameter (Weston does
 # the same).
 add_project_arguments('-Wno-unused-parameter', language: 'c')
@@ -96,6 +99,8 @@ conf = configuration_data()
 conf.set_quoted('POLO_VERSION', meson.project_version())
 conf.set_quoted('POLO_LIBEXECDIR', get_option('prefix') / get_option('libexecdir'))
 conf.set_quoted('POLO_PKGDATADIR', get_option('prefix') / get_option('datadir') / 'polo')
+conf.set_quoted('POLO_GETTEXT_PACKAGE', gettext_package)
+conf.set_quoted('POLO_LOCALEDIR', get_option('prefix') / get_option('localedir'))
 
 portal_wlr = get_option('xdg-desktop-portal-wlr')
 if portal_wlr == ''
@@ -121,6 +126,7 @@ endif
 config_h = configure_file(output: 'polo-config.h', configuration: conf)
 config_inc = include_directories('.')
 
+subdir('po')
 subdir('lib')
 subdir('data')
 subdir('src')
@@ -144,6 +150,7 @@ devenv.set('WESTON_MODULE_MAP', weston_module_map)
 devenv.prepend('PATH', meson.project_build_root() / 'src')
 devenv.prepend('PATH', meson.project_build_root() / 'data')
 devenv.set('POLO_DATA_DIR', meson.project_source_root() / 'data')
+devenv.set('POLO_LOCALE_DIR', meson.project_build_root() / 'po')
 devenv.set('POLO_SHARE_CHOOSER', meson.project_build_root() / 'src' / 'polo-share-chooser')
 if get_option('shell-ui')
   devenv.set('POLO_SHELL_UI', meson.project_build_root() / 'shell-ui' / 'polo-shell-ui')

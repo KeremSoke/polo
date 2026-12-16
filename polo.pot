@@ -1,0 +1,1358 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the polo package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: polo\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 17:43-0700\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: data/org.mate.polo.gschema.xml:19
+msgid "Use the shared background settings"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:20
+msgid ""
+"If true, this workspace shows the org.mate.background wallpaper and every "
+"other key in this schema is ignored. This schema is relocatable: it lives "
+"at /org/mate/polo/background/workspaces/N/, where N is the workspace number "
+"counted from 1. A workspace's own wallpaper shows only where Polo draws the "
+"wallpaper, that is while no desktop draws it, and on every monitor that uses "
+"the shared settings; a monitor with its own org.mate.background.monitor "
+"settings keeps them on every workspace."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:24
+msgid "Picture options"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:25
+msgid ""
+"How picture-filename is drawn, as in org.mate.background. \"spanned\" spans "
+"every monitor that shows this workspace's wallpaper."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:29
+msgid "Picture filename"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:30
+msgid "The image to draw. Empty draws the colours only."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:34
+msgid "Primary color"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:35
+msgid "Left or top color when drawing gradients, or the solid color."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:39
+msgid "Secondary color"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:40
+msgid ""
+"Right or bottom color when drawing gradients, not used for a solid color."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:44
+msgid "Color shading type"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:45
+msgid ""
+"How to shade the background color: \"horizontal-gradient\", \"vertical-"
+"gradient\" or \"solid\"."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:51
+msgid "Mirror MATE settings for native GTK applications"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:52
+msgid ""
+"Copy the MATE interface, font, mouse and sound settings that mate-settings-"
+"daemon publishes as XSETTINGS into org.gnome.desktop.*, which GTK and xdg-"
+"desktop-portal-gtk read on Wayland. The copy is written to your dconf "
+"database, so GNOME sessions see it too."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:59
+msgid "Session phase timeout"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:60
+msgid ""
+"Seconds to wait for the applications of a session phase before starting the "
+"next phase."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:64
+msgid "Trusted session components"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:65
+msgid ""
+"Program names whose autostart entries may use privileged protocols, beside "
+"the required components. The program must be a file owned by root. A user's "
+"own entry in ~/.config/autostart counts too, but only by its program name, "
+"without an env wrapper, and only while all code loaded into it is owned by "
+"root. Entries installed for every user may also be listed by desktop id. Do "
+"not list interpreters such as bash or python3."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:69
+msgid "Executables trusted without being started by Polo"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:70
+msgid ""
+"Absolute paths of programs that may use privileged protocols although D-Bus, "
+"not Polo, starts them, such as the portal backend, the notification daemon, "
+"the display, appearance and mouse preferences, the settings daemon, the file "
+"manager and the screenshot tool. A program counts only while its file is "
+"owned by root and writable by nobody else."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:74
+msgid "Session components that need X"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:75
+msgid ""
+"Desktop ids or program names started with GDK_BACKEND=x11, because they call "
+"X directly."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:79
+msgid "Restore window state"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:80
+msgid ""
+"Save each window's workspace, geometry, maximized, minimized, sticky and "
+"above state at logout, and give it back to the first window with the same "
+"app id and title at the next login."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:84
+msgid "Screen locker"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:85
+msgid ""
+"An ext-session-lock-v1 locker, used when mate-screensaver is not running. It "
+"runs as a trusted client. Empty uses none."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:91
+msgid "Enable wobbly windows"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:92
+msgid "Animate windows with the Wobbly effect while moving or resizing them."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:97
+msgid "Wobbly effect preset"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:98
+msgid "Select the Wobbly effect preset; 0 uses the default preset."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:102
+msgid "Wobble windows while moving"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:103
+msgid "Apply the Wobbly effect while moving windows."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:107
+msgid "Wobble windows while resizing"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:108
+msgid "Apply the Wobbly effect while resizing windows."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:112
+msgid "Wobbly spring stiffness"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:113
+msgid "Override the preset stiffness; -1 uses the selected preset."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:117
+msgid "Wobbly spring drag"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:118
+msgid "Override the preset drag; -1 uses the selected preset."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:122
+msgid "Wobbly movement factor"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:123
+msgid "Override the preset movement factor; -1 uses the selected preset."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:127
+msgid "Minimum Wobbly velocity"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:128
+msgid "Minimum velocity for Wobbly movement response."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:132
+msgid "Maximum Wobbly velocity"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:133
+msgid "Maximum velocity for Wobbly movement response."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:137
+msgid "Wobbly stop velocity"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:138
+msgid "Velocity below which the Wobbly simulation can settle."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:142
+msgid "Minimum Wobbly acceleration"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:143
+msgid "Minimum acceleration for Wobbly movement response."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:147
+msgid "Maximum Wobbly acceleration"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:148
+msgid "Maximum acceleration for Wobbly movement response."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:152
+msgid "Wobbly stop acceleration"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:153
+msgid "Acceleration below which the Wobbly simulation can settle."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:157
+msgid "Wobbly mesh spacing"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:158
+msgid "Spacing in pixels between vertices in the Wobbly deformation grid."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:162
+msgid "Magic Lamp (old switch)"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:163
+msgid ""
+"Kept for settings made before minimize-animation: when true and minimize-"
+"animation is \"none\", minimising uses Magic Lamp."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:174
+msgid "Window open animation"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:175
+msgid ""
+"How a window appears when it opens: at once (\"none\"), fading in "
+"(\"fade\"), growing from a third of its size while fading in (\"zoom\"), "
+"fading in then stretching across and then down (\"zap\"), or spinning in "
+"from a point (\"spin\")."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:186
+msgid "Window close animation"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:187
+msgid ""
+"How a window disappears when it closes, the open animations run backwards: "
+"\"none\", \"fade\", \"zoom\", \"zap\" or \"spin\"."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:198
+msgid "Window minimise animation"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:199
+msgid ""
+"How a window goes into its task bar button when minimised, and comes back "
+"out when restored: at once (\"none\"), fading (\"fade\"), shrinking into the "
+"button (\"zoom\"), squeezing into it (\"squeezimize\") or funnelling into it "
+"(\"magic-lamp\"). Squeezimize and Magic Lamp need the GL renderer and fade "
+"instead without it."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:204
+msgid "Fade and zoom duration"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:205
+msgid "Duration in milliseconds of the fade and zoom animations."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:210
+msgid "Zap duration"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:211
+msgid "Duration in milliseconds of the zap animation."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:216
+msgid "Spin duration"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:217
+msgid "Duration in milliseconds of the spin animation."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:222
+msgid "Spin rotations"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:223
+msgid "How many turns the spin animation makes; negative turns the other way."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:228
+msgid "Squeezimize duration"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:229
+msgid "Duration in milliseconds of the squeezimize animation."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:234
+msgid "Magic Lamp duration"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:235
+msgid "Duration in milliseconds for the Magic Lamp animation."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:239
+msgid "Enable Expo"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:240
+msgid ""
+"Show every workspace side by side with its expo key, to pick a workspace or "
+"drag windows between workspaces."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:249
+msgid "Expo layout"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:250
+msgid ""
+"How Expo arranges the workspaces: as the workspace switcher lays them out "
+"(\"workspaces\"), in one row (\"row\"), or in a grid as square as possible "
+"(\"grid\")."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:254
+msgid "Workspace names in Expo"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:255
+msgid "Show each workspace's name under it in Expo."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:260
+msgid "Opacity of Expo's workspace name boxes"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:261
+msgid ""
+"How opaque the dark box behind each workspace name is, from 0 (only the "
+"text) to 1; the media key OSDs use 0.75."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:266
+msgid "Corner radius of Expo's workspace name boxes"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:267
+msgid ""
+"The radius in pixels of the corners of the box behind each workspace name; 0 "
+"gives square corners."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:276
+msgid "Expo background"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:277
+msgid ""
+"What Expo shows behind the workspaces: a solid dark grey (\"solid\"), the "
+"desktop background (\"wallpaper\"), or the desktop background blurred "
+"(\"blurred-wallpaper\")."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:282
+msgid "Expo background blur radius"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:283
+msgid ""
+"How far, in pixels, the \"blurred-wallpaper\" Expo background is blurred."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:288
+msgid "Expo background dimming"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:289
+msgid ""
+"How much darker the wallpaper behind Expo is drawn, from 0 (as is) to 1 "
+"(black)."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:293
+msgid "Enable the desktop cube"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:294
+msgid ""
+"Shows workspace switches within a row of workspaces as a turning cube, and "
+"enables the cube keys of org.mate.polo.keybindings. Needs the GL renderer; "
+"otherwise workspaces switch as without it."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:299
+msgid "Desktop cube duration"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:300
+msgid ""
+"Duration in milliseconds of a turn of the cube, and of zooming it in and out."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:305
+msgid "Desktop cube zoom out"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:306
+msgid ""
+"How far the camera moves back while the cube is turned by hand; 0 does not "
+"zoom out."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:311
+msgid "Desktop cube zoom speed"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:312
+msgid "How much one scroll step zooms the cube."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:317
+msgid "Desktop cube horizontal spin speed"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:318
+msgid "Radians the cube turns per pixel of pointer motion across."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:323
+msgid "Desktop cube vertical spin speed"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:324
+msgid "How far the cube tilts per pixel of pointer motion up and down."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:328
+msgid "Natural turning of the desktop cube"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:329
+msgid ""
+"Reverses turning the cube with the pointer, across and up and down alike, as "
+"natural scrolling reverses the wheel: the cube follows the pointer like a "
+"surface being pushed, instead of the view moving with it."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:338
+msgid "Desktop cube deformation"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:339
+msgid ""
+"Bends the cube's sides while it is turned by hand: not at all (\"none\"), "
+"into a cylinder (\"cylinder\"), or pulling the corners out (\"star\")."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:343
+msgid "Desktop cube lighting"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:344
+msgid ""
+"Shades the cube's sides by how they face the light in front of the screen."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:355
+msgid "Desktop cube background"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:356
+msgid ""
+"What shows behind the cube: cube-background-color (\"solid\"), the desktop "
+"background (\"wallpaper\"), the desktop background blurred as Expo's "
+"(\"blurred-wallpaper\"), cube-skydome-image on a sphere around the cube "
+"(\"skydome\"), or cube-cubemap-image on a box around it (\"cubemap\"). A "
+"missing image falls back to \"solid\"."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:360
+msgid "Desktop cube background colour"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:361
+msgid "The colour behind the cube with the \"solid\" background, as #rrggbb."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:365
+msgid "Desktop cube skydome image"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:366
+msgid "The image file shown around the cube with the \"skydome\" background."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:370
+msgid "Mirror the desktop cube skydome"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:371
+msgid ""
+"Shows the skydome image twice round the sphere, the second time mirrored, so "
+"its ends meet without a seam."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:375
+msgid "Desktop cube cubemap image"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:376
+msgid ""
+"The image file shown on the six faces of a box around the cube with the "
+"\"cubemap\" background."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:381
+msgid "Desktop cube mesh spacing"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:382
+msgid ""
+"Pixels between the points at which the cube's sides are computed; smaller is "
+"smoother and slower. Deformed sides use at least 30 points across."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:388
+msgid "Show Expo"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:389
+msgid ""
+"Shows every workspace side by side, in Marco's accelerator syntax "
+"(\"disabled\" for none)."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:393
+msgid "Choose how the screens are used"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:394
+msgid ""
+"Opens the display-mode popup (primary screen only, mirror, extend, secondary "
+"screen only) when two or more screens are connected, in Marco's accelerator "
+"syntax (\"disabled\" for none). Pressing it again with the modifier held "
+"moves on; releasing the modifier applies. The laptop's display key "
+"(XF86Display) opens it too."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:398
+msgid "Show the desktop cube"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:399
+msgid ""
+"Opens the desktop cube zoomed out, to turn it by hand and pick the workspace "
+"in front, in Marco's accelerator syntax (\"disabled\" for none). Needs the "
+"cube key of org.mate.polo.effects."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:403
+msgid "Turn the desktop cube left"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:404
+msgid ""
+"Turns the cube one workspace to the left and ends on it, in Marco's "
+"accelerator syntax (\"disabled\" for none). Marco's switch-to-workspace-left "
+"also turns the cube."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:408
+msgid "Turn the desktop cube right"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:409
+msgid ""
+"Turns the cube one workspace to the right and ends on it, in Marco's "
+"accelerator syntax (\"disabled\" for none). Marco's switch-to-workspace-"
+"right also turns the cube."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:413
+msgid "Turn the desktop cube with the pointer"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:414
+msgid ""
+"Modifiers and a pointer button (Button1 left, Button2 middle, Button3 right, "
+"Button8 back, Button9 forward) that turn the cube while held; letting go "
+"lands on the workspace in front. At least one modifier is needed; "
+"\"disabled\" for none. Applications do not get that click."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:418
+msgid "Turn the magnifier on or off"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:419
+msgid ""
+"Toggles org.gnome.desktop.a11y.applications screen-magnifier-enabled, which "
+"magnifies every screen by org.gnome.desktop.a11y.magnifier mag-factor and "
+"follows the pointer and the focused window, in Marco's accelerator syntax "
+"(\"disabled\" for none)."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:423
+msgid "Magnify more"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:424
+msgid ""
+"Raises mag-factor by one, turning the magnifier on if it is off, in Marco's "
+"accelerator syntax (\"disabled\" for none)."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:428
+msgid "Magnify less"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:429
+msgid ""
+"Lowers mag-factor by one, down to 1, in Marco's accelerator syntax "
+"(\"disabled\" for none)."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:433
+msgid "Scale the windows of this workspace"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:434
+msgid ""
+"Spreads out the windows of the current workspace to pick one, in Marco's "
+"accelerator syntax (\"disabled\" for none). Pressing it again closes Scale."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:438
+msgid "Scale the windows of every workspace"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:439
+msgid ""
+"Spreads out the windows of every workspace to pick one, in Marco's "
+"accelerator syntax (\"disabled\" for none)."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:443
+msgid "Scale the windows of the focused application"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:444
+msgid ""
+"Spreads out the windows of the focused window's application on the current "
+"workspace, in Marco's accelerator syntax (\"disabled\" for none)."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:448
+msgid "Scale the windows of the focused application on every workspace"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:449
+msgid ""
+"Spreads out the windows of the focused window's application on every "
+"workspace, in Marco's accelerator syntax (\"disabled\" for none)."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:455
+msgid "Use hot corners and edges"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:456
+msgid "Turns every hot corner and edge on or off."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:460 data/org.mate.polo.gschema.xml:585
+msgid "Top left corner"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:461
+msgid ""
+"What the top left corner does: \"none\", \"expo\", \"cube\", \"scale\", "
+"\"scale-all-workspaces\", \"scale-application\", \"scale-application-all-"
+"workspaces\", \"show-desktop\", \"window-switcher\", \"lock-screen\", \"run-"
+"dialog\", or \"command:\" followed by a command line."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:465 data/org.mate.polo.gschema.xml:590
+msgid "Top right corner"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:466
+msgid "What the top right corner does, as for top-left."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:470 data/org.mate.polo.gschema.xml:595
+msgid "Bottom left corner"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:471
+msgid "What the bottom left corner does, as for top-left."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:475 data/org.mate.polo.gschema.xml:600
+msgid "Bottom right corner"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:476
+msgid "What the bottom right corner does, as for top-left."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:480 data/org.mate.polo.gschema.xml:605
+msgid "Top edge"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:481
+msgid ""
+"What the top edge does, as for top-left. Edges exist only where nothing lies "
+"beyond them."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:485 data/org.mate.polo.gschema.xml:610
+msgid "Bottom edge"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:486
+msgid "What the bottom edge does, as for top-left."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:490 data/org.mate.polo.gschema.xml:615
+msgid "Left edge"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:491
+msgid "What the left edge does, as for top-left."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:495 data/org.mate.polo.gschema.xml:620
+msgid "Right edge"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:496
+msgid "What the right edge does, as for top-left."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:504
+msgid "How a corner fires"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:505
+msgid ""
+"\"pressure\": pushing the pointer against the screen edge at the corner; "
+"resting there does nothing. \"hover\": resting there for hover-delay. "
+"Corners between two screens, and pointers that cannot push (tablets, touch, "
+"virtual machines), always use hover-delay."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:510
+msgid "How hard to push"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:511
+msgid ""
+"Pixels of pointer motion pushed against the edge that fire a corner. Lower "
+"is more sensitive."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:516
+msgid "Time to push"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:517
+msgid "Milliseconds within which pressure-threshold must be reached."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:522
+msgid "Hover delay"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:523
+msgid ""
+"Milliseconds the pointer must stay in a corner before it fires, in hover "
+"mode."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:527
+msgid "Hover delay per corner"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:528
+msgid ""
+"Overrides hover-delay for the corners and edges named, for example {'top-"
+"left': 0}."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:533
+msgid "Cooldown"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:534
+msgid "Milliseconds before the same corner can fire again."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:538
+msgid "Fire on click"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:539
+msgid ""
+"A left click on the corner fires it too. The click does not reach the window "
+"or panel under it."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:543
+msgid "Fire over fullscreen windows"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:544
+msgid "When false, a corner covered by a fullscreen window does nothing."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:548
+msgid "Ripple when a corner fires"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:549
+msgid ""
+"Shows circles growing out of a corner, as locate pointer does around the "
+"pointer, when the corner fires: a quarter circle in a corner, a half circle "
+"on an edge."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:558
+msgid "Which corners exist"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:559
+msgid ""
+"\"outer\": every screen corner where the pointer stops, none between "
+"screens. \"every-screen\": all four corners of every screen, also between "
+"screens. \"whole-area\": the four corners of the whole arrangement of "
+"screens."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:568
+msgid "Which screens have hot corners"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:569
+msgid ""
+"\"all\": every screen, including screens plugged in later. \"primary\": the "
+"primary screen only. \"selected\": only the screens in selected-screens."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:573
+msgid "Selected screens"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:574
+msgid ""
+"MATE monitor ids of the screens that have hot corners when screens is "
+"\"selected\"; mate-monitor-info shows them."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:580
+msgid "Use the shared corners"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:581
+msgid ""
+"When true, this screen's corners and edges do what org.mate.polo.hot-corners "
+"says. When false, they do what this schema's own keys say. Found at /org/"
+"mate/polo/hot-corners/screens/ID/, where ID is the screen's MATE monitor id."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:586
+msgid ""
+"What this screen's top left corner does, as in org.mate.polo.hot-corners."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:591
+msgid "What this screen's top right corner does."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:596
+msgid "What this screen's bottom left corner does."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:601
+msgid "What this screen's bottom right corner does."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:606
+msgid "What this screen's top edge does."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:611
+msgid "What this screen's bottom edge does."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:616
+msgid "What this screen's left edge does."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:621
+msgid "What this screen's right edge does."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:627
+msgid "Enable Scale"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:628
+msgid ""
+"Lets the scale keys of org.mate.polo.keybindings and the scale hot corner "
+"actions spread out windows to pick one."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:637
+msgid "Which screens show Scale"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:638
+msgid ""
+"\"summoned\": only the screen under the pointer, or the hot corner's screen; "
+"summoned-windows decides which windows it shows. \"each\": every screen "
+"shows the windows on it. \"mirrored\": every screen shows every window."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:646
+msgid "Windows shown on the summoned screen"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:647
+msgid ""
+"With screens \"summoned\": \"this-screen\" shows only the windows on that "
+"screen, \"every-screen\" gathers the windows of every screen there."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:651
+msgid "Screens per mode"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:652
+msgid ""
+"Overrides screens for the modes named: \"workspace\", \"all-workspaces\", "
+"\"application\" and \"application-all-workspaces\", for example {'all-"
+"workspaces': 'summoned'}."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:660
+msgid "How windows are arranged"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:661
+msgid ""
+"\"natural\": windows stay near where they are, pushed apart until none "
+"overlap. \"grid\": rows of windows, most recently used first."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:669
+msgid "Windows of every workspace"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:670
+msgid ""
+"\"grouped\": one band per workspace, with its name. \"mixed\": all windows "
+"together."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:675
+msgid "Space between windows"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:676
+msgid "Pixels kept between windows and around them."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:681
+msgid "Animation duration"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:682
+msgid "Milliseconds Scale takes to open and to close."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:691
+msgid "Minimized windows"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:692
+msgid ""
+"Whether Scale shows minimized windows (\"show\"), shows them half "
+"transparent (\"dimmed\"), or leaves them out (\"hide\")."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:696
+msgid "Window titles"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:697
+msgid "Shows each window's title on it."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:706
+msgid "Scale background"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:707
+msgid ""
+"What Scale shows behind the windows: a solid dark grey (\"solid\"), the "
+"desktop background (\"wallpaper\"), or the desktop background blurred "
+"(\"blurred-wallpaper\")."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:712
+msgid "Background blur radius"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:713
+msgid "How far, in pixels, the \"blurred-wallpaper\" background is blurred."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:718
+msgid "Background dimming"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:719
+msgid ""
+"How much darker the wallpaper behind Scale is drawn, from 0 (as is) to 1 "
+"(black)."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:727
+msgid "Picking a window on another workspace"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:728
+msgid ""
+"\"switch\": go to the window's workspace. \"bring\": move the window to the "
+"current workspace."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:736
+msgid "Clicking between windows"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:737
+msgid ""
+"What a click where there is no window does: close Scale (\"close\"), or "
+"close it and show the desktop (\"show-desktop\")."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:745
+msgid "Middle click on a window"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:746
+msgid "\"close-window\" asks the window to close; \"none\" does nothing."
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:750
+msgid "Hold the key"
+msgstr ""
+
+#: data/org.mate.polo.gschema.xml:751
+msgid ""
+"When true, Scale opened with a key stays open only while that key's modifier "
+"is held, and letting go of it picks the selected window, as Alt+Tab does."
+msgstr ""
+
+#: data/polo-mate.desktop.in:2
+msgid "MATE (Polo and MATE Session)"
+msgstr ""
+
+#: data/polo-mate.desktop.in:3
+msgid ""
+"This session logs you into MATE using the Polo compositor and the MATE "
+"session manager"
+msgstr ""
+
+#: data/polo.desktop.in:2
+msgid "MATE (Polo)"
+msgstr ""
+
+#: data/polo.desktop.in:3
+msgid "This session logs you into MATE using the Polo compositor"
+msgstr ""
+
+#: shell-ui/a11y.vala:29
+msgid "Touchpad on"
+msgstr ""
+
+#: shell-ui/a11y.vala:31
+msgid "Touchpad off"
+msgstr ""
+
+#: shell-ui/a11y.vala:33
+msgid "Eject"
+msgstr ""
+
+#: shell-ui/a11y.vala:35
+msgid "Airplane mode"
+msgstr ""
+
+#: shell-ui/a11y.vala:37
+msgid "Bluetooth off"
+msgstr ""
+
+#: shell-ui/a11y.vala:39
+msgid "Bluetooth on"
+msgstr ""
+
+#: shell-ui/a11y.vala:41
+msgid "Mirrored screens"
+msgstr ""
+
+#: shell-ui/a11y.vala:43
+msgid "One screen"
+msgstr ""
+
+#: shell-ui/a11y.vala:57
+msgid "Microphone muted"
+msgstr ""
+
+#: shell-ui/a11y.vala:57
+msgid "Volume muted"
+msgstr ""
+
+#: shell-ui/a11y.vala:59
+#, c-format
+msgid "Microphone %d%%"
+msgstr ""
+
+#: shell-ui/a11y.vala:59
+#, c-format
+msgid "Volume %d%%"
+msgstr ""
+
+#: shell-ui/a11y.vala:64
+msgid "Keyboard brightness"
+msgstr ""
+
+#: shell-ui/a11y.vala:64
+msgid "Brightness"
+msgstr ""
+
+#: shell-ui/a11y.vala:66
+#, c-format
+msgid "Keyboard brightness %d%%"
+msgstr ""
+
+#: shell-ui/a11y.vala:66
+#, c-format
+msgid "Brightness %d%%"
+msgstr ""
+
+#: src/application.vala:35
+msgid ""
+"Run as the MATE session: eager XWayland, trusted components, the Polo dconf "
+"profile"
+msgstr ""
+
+#: src/application.vala:37
+msgid ""
+"With --session, start COMMAND as the session manager and let it run the "
+"session"
+msgstr ""
+
+#: src/application.vala:37 src/application.vala:65
+msgid "COMMAND"
+msgstr ""
+
+#: src/application.vala:39
+msgid "Enable Ctrl+Alt+Backspace emergency exit"
+msgstr ""
+
+#: src/application.vala:41
+msgid ""
+"Log frame, input and effect timings every 10 s (POLO_STATS_INTERVAL_MS "
+"changes it)"
+msgstr ""
+
+#: src/application.vala:43
+msgid "off, lazy (start with the first X client) or eager (default: lazy)"
+msgstr ""
+
+#: src/application.vala:43
+msgid "MODE"
+msgstr ""
+
+#: src/application.vala:45
+msgid "Print version information and exit"
+msgstr ""
+
+#: src/application.vala:47
+msgid ""
+"drm, wayland or headless (default: wayland inside a Wayland session, else "
+"drm)"
+msgstr ""
+
+#: src/application.vala:47 src/application.vala:49 src/application.vala:63
+msgid "NAME"
+msgstr ""
+
+#: src/application.vala:49
+msgid "auto, gl or pixman"
+msgstr ""
+
+#: src/application.vala:51
+msgid "Width of nested or headless outputs"
+msgstr ""
+
+#: src/application.vala:51 src/application.vala:53
+msgid "PIXELS"
+msgstr ""
+
+#: src/application.vala:53
+msgid "Height of nested or headless outputs"
+msgstr ""
+
+#: src/application.vala:55
+msgid "Scale of nested or headless outputs"
+msgstr ""
+
+#: src/application.vala:55 src/application.vala:57
+msgid "N"
+msgstr ""
+
+#: src/application.vala:57
+msgid "Number of nested or headless outputs"
+msgstr ""
+
+#: src/application.vala:59
+msgid "Scale of each nested or headless output, as 1,2"
+msgstr ""
+
+#: src/application.vala:59
+msgid "LIST"
+msgstr ""
+
+#: src/application.vala:61
+msgid "Open the nested output fullscreen"
+msgstr ""
+
+#: src/application.vala:63
+msgid "Wayland socket name (default: first free wayland-N)"
+msgstr ""
+
+#: src/application.vala:65
+msgid ""
+"Run COMMAND as a trusted client once started, with the privileged protocols "
+"of a session component; repeatable. Not for ordinary applications"
+msgstr ""
+
+#: src/application.vala:67
+msgid "Write the log to FILE instead of stderr"
+msgstr ""
+
+#: src/application.vala:67
+msgid "FILE"
+msgstr ""
+
+#: src/application.vala:69
+msgid "Print debug messages of these comma-separated scopes"
+msgstr ""
+
+#: src/application.vala:69
+msgid "A,B"
+msgstr ""
+
+#: src/application.vala:142
+msgid "- the MATE Wayland compositor and session"
+msgstr ""
+
+#: src/session/phases.vala:289
+msgid "The panel keeps crashing, so it will not be restarted."
+msgstr ""
+
+#: src/session/phases.vala:290
+msgid "The file manager keeps crashing, so it will not be restarted."
+msgstr ""
+
+#: src/session/phases.vala:291
+msgid "The dock keeps crashing, so it will not be restarted."
+msgstr ""
+
+#: src/session/phases.vala:292
+#, c-format
+msgid "%s keeps crashing, so it will not be restarted."
+msgstr ""
+
+#: src/shell/share-chooser.vala:38
+msgid "Choose what to share"
+msgstr ""
+
+#: src/shell/share-chooser.vala:85
+#, c-format
+msgid "Choose what to share with %s"
+msgstr ""

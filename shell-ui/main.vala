@@ -62,6 +62,10 @@ namespace PoloShellUi {
 
     int main (string[] args) {
         GLib.Environment.set_prgname ("polo-shell-ui");
+        Intl.setlocale (LocaleCategory.ALL, "");
+        Intl.bindtextdomain (Polo.Config.GETTEXT_PACKAGE,
+                             GLib.Environment.get_variable ("POLO_LOCALE_DIR") ?? Polo.Config.LOCALEDIR);
+        Intl.bind_textdomain_codeset (Polo.Config.GETTEXT_PACKAGE, "UTF-8");
         Gdk.set_allowed_backends ("wayland");
         if (!Gtk.init_check (ref args)) {
             printerr ("polo-shell-ui: cannot open the Wayland display\n");

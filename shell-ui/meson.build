@@ -24,9 +24,9 @@ shell_ui_resources = import('gnome').compile_resources('shell-ui-resources', 'sh
 
 shell_ui_exe = executable('polo-shell-ui',
   'main.vala', 'alt-tab.vala', 'window-menu.vala', 'dialogs.vala', 'end-session.vala', 'window-icons.vala', 'osd.vala', 'a11y.vala', shell_ui_resources,
-  vala_args: vala_args + ['--pkg', 'polo-shell-ui-client'],
+  vala_args: vala_args + ['--pkg', 'polo-shell-ui-client', '--pkg', 'polo-config'],
   c_args: vala_c_args,
-  include_directories: include_directories('.'),
+  include_directories: [include_directories('.'), config_inc],
   link_with: shell_ui_client_lib,
   dependencies: [glib_dep, gobject_dep, gio_dep, gio_unix_dep, gtk_dep, dependency('gtk-layer-shell-0'),
                  dependency('mate-desktop-2.0'),

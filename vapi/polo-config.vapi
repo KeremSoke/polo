@@ -16,6 +16,12 @@ namespace Polo.Config {
     [CCode (cname = "POLO_PKGDATADIR")]
     public const string PKGDATADIR;
 
+    [CCode (cname = "POLO_GETTEXT_PACKAGE")]
+    public const string GETTEXT_PACKAGE;
+
+    [CCode (cname = "POLO_LOCALEDIR")]
+    public const string LOCALEDIR;
+
     [CCode (cname = "POLO_PORTAL_WLR")]
     public const string PORTAL_WLR;
 }

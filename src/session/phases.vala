@@ -284,8 +284,17 @@ namespace Polo {
             timers.add (timer);
         }
 
+        private static string crash_message (AutostartApp app) {
+            switch (app.component) {
+                case "panel": return _("The panel keeps crashing, so it will not be restarted.");
+                case "filemanager": return _("The file manager keeps crashing, so it will not be restarted.");
+                case "dock": return _("The dock keeps crashing, so it will not be restarted.");
+                default: return _("%s keeps crashing, so it will not be restarted.").printf (app.describe ());
+            }
+        }
+
         private void report_crashing (AutostartApp app) {
-            var message = "The %s keeps crashing, so it will not be restarted.".printf (app.describe ());
+            var message = crash_message (app);
             if (shell_ui.is_bound ()) {
                 shell_ui.show_dialog (next_dialog++, Backend.DialogKind.MESSAGE, null, message);
                 return;

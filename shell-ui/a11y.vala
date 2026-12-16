@@ -26,21 +26,21 @@ namespace PoloShellUi {
         private static string? message_for (string icon) {
             switch (icon) {
                 case "input-touchpad":
-                    return "Touchpad on";
+                    return _("Touchpad on");
                 case "touchpad-disabled":
-                    return "Touchpad off";
+                    return _("Touchpad off");
                 case "media-eject":
-                    return "Eject";
+                    return _("Eject");
                 case "airplane-mode-symbolic":
-                    return "Airplane mode";
+                    return _("Airplane mode");
                 case "bluetooth-disabled-symbolic":
-                    return "Bluetooth off";
+                    return _("Bluetooth off");
                 case "bluetooth-active-symbolic":
-                    return "Bluetooth on";
+                    return _("Bluetooth on");
                 case "video-joined-displays-symbolic":
-                    return "Mirrored screens";
+                    return _("Mirrored screens");
                 case "video-single-display-symbolic":
-                    return "One screen";
+                    return _("One screen");
                 default:
                     return null;
             }
@@ -52,12 +52,18 @@ namespace PoloShellUi {
             }
             string first = icon != null ? icon.split (",")[0] : "";
             if (kind == OSD_VOLUME) {
-                string what = first.has_prefix ("microphone") ? "Microphone" : "Volume";
-                return first.has_suffix ("muted") ? "%s muted".printf (what) : "%s %d%%".printf (what, value);
+                bool microphone = first.has_prefix ("microphone");
+                if (first.has_suffix ("muted")) {
+                    return microphone ? _("Microphone muted") : _("Volume muted");
+                }
+                return (microphone ? _("Microphone %d%%") : _("Volume %d%%")).printf (value);
             }
             if (kind == OSD_BRIGHTNESS) {
-                string what = first.contains ("kbd") ? "Keyboard brightness" : "Brightness";
-                return value >= 0 ? "%s %d%%".printf (what, value) : what;
+                bool keyboard = first.contains ("kbd");
+                if (value < 0) {
+                    return keyboard ? _("Keyboard brightness") : _("Brightness");
+                }
+                return (keyboard ? _("Keyboard brightness %d%%") : _("Brightness %d%%")).printf (value);
             }
             return message_for (first);
         }

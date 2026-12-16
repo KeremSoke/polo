@@ -125,6 +125,12 @@ test('logging', python,
   args: [files('check-logging.py'), polo_exe],
   suite: 'unit-vala',
 )
+test('i18n', python,
+  args: [files('i18n/test-i18n.py'), meson.project_source_root(), polo_exe],
+  env: vapi_test_env,
+  suite: 'unit-vala',
+  timeout: 60,
+)
 
 if get_option('test-protocol')
   subdir('protocol')

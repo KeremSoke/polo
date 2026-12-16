@@ -35,7 +35,7 @@ namespace Polo.Shell {
             public ShareChosen done;
             public int current = 0;
             public uint columns = 1;
-            public string heading = "Choose what to share";
+            public string heading = _("Choose what to share");
         }
 
         private Backend.Server server;
@@ -82,7 +82,7 @@ namespace Polo.Shell {
             next.columns = (uint) int.max (model.prefs.alt_tab_max_columns, 1);
             var asking = model.focused != null ? app_name (model.focused) : null;
             if (asking != null) {
-                next.heading = "Choose what to share with %s".printf (asking);
+                next.heading = _("Choose what to share with %s").printf (asking);
             }
             request = next;
             shell_ui.switcher_select.connect (on_switcher_select);

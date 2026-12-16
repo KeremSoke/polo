@@ -32,43 +32,41 @@ namespace Polo {
 
         public const GLib.OptionEntry[] ENTRIES = {
             { "session", 0, 0, GLib.OptionArg.NONE, ref session,
-              "Run as the MATE session: eager XWayland, trusted components, the Polo dconf profile", null },
+              N_("Run as the MATE session: eager XWayland, trusted components, the Polo dconf profile"), null },
             { "session-manager", 0, 0, GLib.OptionArg.STRING, ref session_manager,
-              "With --session, start COMMAND as the session manager and let it run the session", "COMMAND" },
+              N_("With --session, start COMMAND as the session manager and let it run the session"), N_("COMMAND") },
             { "debug-kill", 0, 0, GLib.OptionArg.NONE, ref debug_kill,
-              "Enable Ctrl+Alt+Backspace emergency exit", null },
+              N_("Enable Ctrl+Alt+Backspace emergency exit"), null },
             { "stats", 0, 0, GLib.OptionArg.NONE, ref stats,
-              "Log frame, input and effect timings every 10 s (POLO_STATS_INTERVAL_MS changes it)", null },
+              N_("Log frame, input and effect timings every 10 s (POLO_STATS_INTERVAL_MS changes it)"), null },
             { "xwayland", 0, 0, GLib.OptionArg.STRING, ref xwayland,
-              "off, lazy (start with the first X client) or eager (default: lazy)", "MODE" },
+              N_("off, lazy (start with the first X client) or eager (default: lazy)"), N_("MODE") },
             { "version", 0, 0, GLib.OptionArg.NONE, ref version,
-              "Print version information and exit", null },
+              N_("Print version information and exit"), null },
             { "backend", 0, 0, GLib.OptionArg.STRING, ref backend,
-              "drm, wayland or headless (default: wayland inside a Wayland session, else drm)",
-              "NAME" },
+              N_("drm, wayland or headless (default: wayland inside a Wayland session, else drm)"), N_("NAME") },
             { "renderer", 0, 0, GLib.OptionArg.STRING, ref renderer,
-              "auto, gl or pixman", "NAME" },
+              N_("auto, gl or pixman"), N_("NAME") },
             { "width", 0, 0, GLib.OptionArg.INT, ref width,
-              "Width of nested or headless outputs", "PIXELS" },
+              N_("Width of nested or headless outputs"), N_("PIXELS") },
             { "height", 0, 0, GLib.OptionArg.INT, ref height,
-              "Height of nested or headless outputs", "PIXELS" },
+              N_("Height of nested or headless outputs"), N_("PIXELS") },
             { "scale", 0, 0, GLib.OptionArg.INT, ref scale,
-              "Scale of nested or headless outputs", "N" },
+              N_("Scale of nested or headless outputs"), N_("N") },
             { "outputs", 0, 0, GLib.OptionArg.INT, ref outputs,
-              "Number of nested or headless outputs", "N" },
+              N_("Number of nested or headless outputs"), N_("N") },
             { "scales", 0, 0, GLib.OptionArg.STRING, ref scales,
-              "Scale of each nested or headless output, as 1,2", "LIST" },
+              N_("Scale of each nested or headless output, as 1,2"), N_("LIST") },
             { "fullscreen", 0, 0, GLib.OptionArg.NONE, ref fullscreen,
-              "Open the nested output fullscreen", null },
+              N_("Open the nested output fullscreen"), null },
             { "socket", 0, 0, GLib.OptionArg.STRING, ref socket,
-              "Wayland socket name (default: first free wayland-N)", "NAME" },
+              N_("Wayland socket name (default: first free wayland-N)"), N_("NAME") },
             { "exec", 0, 0, GLib.OptionArg.STRING_ARRAY, ref exec,
-              "Run COMMAND as a trusted client once started, with the privileged protocols of a " +
-              "session component; repeatable. Not for ordinary applications", "COMMAND" },
+              N_("Run COMMAND as a trusted client once started, with the privileged protocols of a session component; repeatable. Not for ordinary applications"), N_("COMMAND") },
             { "log", 0, 0, GLib.OptionArg.FILENAME, ref log_file,
-              "Write the log to FILE instead of stderr", "FILE" },
+              N_("Write the log to FILE instead of stderr"), N_("FILE") },
             { "debug-scopes", 0, 0, GLib.OptionArg.STRING, ref debug_scopes,
-              "Print debug messages of these comma-separated scopes", "A,B" },
+              N_("Print debug messages of these comma-separated scopes"), N_("A,B") },
             { "test-mode", 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.NONE, ref test_mode,
               "Enable polo_test_v1 (test builds only)", null },
             { "log-self-test", 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.NONE,
@@ -141,8 +139,9 @@ namespace Polo {
         private GLib.Settings? mouse_settings = null;
 
         public int run (string[] args) {
-            var context = new GLib.OptionContext ("- the MATE Wayland compositor and session");
-            context.add_main_entries (CommandLine.ENTRIES, null);
+            var context = new GLib.OptionContext (N_("- the MATE Wayland compositor and session"));
+            context.set_translation_domain (Config.GETTEXT_PACKAGE);
+            context.add_main_entries (CommandLine.ENTRIES, Config.GETTEXT_PACKAGE);
             string[] argv = args;
             try {
                 context.parse_strv (ref argv);

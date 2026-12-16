@@ -1,0 +1,6 @@
+#! /bin/sh
+
+PACKAGE=polo;
+
+meson compile -C "${1:-build}" $PACKAGE-pot && mv po/$PACKAGE.pot .
+sed -i "/#, fuzzy/d" $PACKAGE.pot

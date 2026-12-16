@@ -1,0 +1,9 @@
+# List of source files containing translatable strings.
+# Please keep this file sorted alphabetically.
+data/org.mate.polo.gschema.xml
+data/polo-mate.desktop.in
+data/polo.desktop.in
+shell-ui/a11y.vala
+src/application.vala
+src/session/phases.vala
+src/shell/share-chooser.vala

@@ -14,5 +14,8 @@ public static int main (string[] args) {
      * multi-megabyte buffers are freed, which fragments the heap. */
     mallopt (M_MMAP_THRESHOLD, 128 * 1024);
     Intl.setlocale (LocaleCategory.ALL, "");
+    Intl.bindtextdomain (Polo.Config.GETTEXT_PACKAGE,
+                         GLib.Environment.get_variable ("POLO_LOCALE_DIR") ?? Polo.Config.LOCALEDIR);
+    Intl.bind_textdomain_codeset (Polo.Config.GETTEXT_PACKAGE, "UTF-8");
     return new Polo.Application ().run (args);
 }

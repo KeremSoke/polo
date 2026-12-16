@@ -13,14 +13,27 @@ foreach page : [['polo', '1'], ['polo-session', '7']]
   )
   install_man(man_page)
 endforeach
-install_data('polo.desktop',
-  install_dir: get_option('datadir') / 'wayland-sessions')
+i18n.merge_file(
+  input: 'polo.desktop.in',
+  output: 'polo.desktop',
+  type: 'desktop',
+  po_dir: meson.project_source_root() / 'po',
+  install: true,
+  install_dir: get_option('datadir') / 'wayland-sessions',
+)
+i18n.merge_file(
+  input: 'polo-mate.desktop.in',
+  output: 'polo-mate.desktop',
+  build_by_default: true,
+  type: 'desktop',
+  po_dir: meson.project_source_root() / 'po',
+  install: get_option('mate-session-manager-session'),
+  install_dir: get_option('datadir') / 'wayland-sessions',
+)
 if get_option('mate-session-manager-session')
   install_data('polo-mate-wayland.sh',
     install_dir: get_option('bindir'),
     install_mode: 'rwxr-xr-x')
-  install_data('polo-mate.desktop',
-    install_dir: get_option('datadir') / 'wayland-sessions')
 endif
 # dconf reads only /etc/dconf/profile, whatever the prefix.
 install_data('dconf/profile/polo',
